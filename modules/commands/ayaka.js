@@ -2,11 +2,11 @@ module.exports.config = {
   name: "ayaka",
   version: "1.0.0",
   hasPermssion: 0,
-  credits: "Teri",
+  credits: "vtr remake",
   description: "Random ảnh ayaka",
   commandCategory: "Random-img",
   usages: "ayaka",
-  cooldowns: 5,
+  cooldowns: 20,
   dependencies: {
     "request":"",
     "fs-extra":"",

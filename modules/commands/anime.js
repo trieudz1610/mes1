@@ -2,11 +2,11 @@ module.exports.config = {
   name: "anime",
   version: "1.0.0",
   hasPermssion: 0,
-  credits: "Vtuan",
+  credits: "vtr remake",
   description: "Xem ảnh",
   commandCategory: "Random-img",
   usages: "",
-  cooldowns: 2
+  cooldowns: 30
 };
 
 module.exports.run = async ({ api, event ,Users}) => {

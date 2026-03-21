@@ -1,7 +1,7 @@
 /**
  * @warn Do not edit code or edit credits
- * @author D-Jukie
- * @source Disme Project
+ * @author vtr remake
+ * @source vtr remake
  */
 module.exports = function ({ api }) {
     const moment = require("moment");

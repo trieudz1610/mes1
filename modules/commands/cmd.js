@@ -1,192 +1,234 @@
+const fs = require("fs-extra");
+const path = require("path");
+const logger = require("../../utils/log");
+
 module.exports.config = {
   name: "cmd",
-  version: "1.0.0",
-  hasPermssion: 2,
-  credits: "Mirai Team",
-  description: "Quản lý/Kiểm soát toàn bộ module của bot",
-  commandCategory: "Hệ Thống",
-  usages: "[load/unload/loadAll/unloadAll/info] [tên module]",
+  version: "2.0.0",
+  hasPermssion: 3,
+  credits: "vtr remake + Codex",
+  description: "Quan ly va kiem soat module cua bot",
+  commandCategory: "He Thong",
+  usages: "[load/unload/loadAll/unloadAll/info/count] [ten module]",
   cooldowns: 5,
   dependencies: {
-      "fs-extra": "",
-      "child_process": "",
-      "path": ""
+    "fs-extra": ""
   }
 };
 
-const loadCommand = function ({ moduleList, threadID, messageID }) {
-
-  const { execSync } = global.nodemodule['child_process'];
-  const { writeFileSync, unlinkSync, readFileSync } = global.nodemodule['fs-extra'];
-  const { join } = global.nodemodule['path'];
-  const { configPath, mainPath, api } = global.client;
-  const logger = require(mainPath + '/utils/log');
-
-  var errorList = [];
-  delete require['resolve'][require['resolve'](configPath)];
-  var configValue = require(configPath);
-  writeFileSync(configPath + '.temp', JSON.stringify(configValue, null, 2), 'utf8');
-  for (const nameModule of moduleList) {
-      try {
-          const dirModule = __dirname + '/' + nameModule + '.js';
-          delete require['cache'][require['resolve'](dirModule)];
-          const command = require(dirModule);
-          global.client.commands.delete(nameModule);
-          if (!command.config || !command.run || !command.config.commandCategory) 
-              throw new Error('𝐌𝐨𝐝𝐮𝐥𝐞 𝐤𝐡𝐨̂𝐧𝐠 𝐝𝐮́𝐧𝐠 𝐝𝐢̣𝐧𝐡 𝐝𝐚̣𝐧𝐠!');
-          global.client['eventRegistered'] = global.client['eventRegistered']['filter'](info => info != command.config.name);
-          if (command.config.dependencies && typeof command.config.dependencies == 'object') {
-              const listPackage = JSON.parse(readFileSync('./package.json')).dependencies,
-                  listbuiltinModules = require('module')['builtinModules'];
-              for (const packageName in command.config.dependencies) {
-                  var tryLoadCount = 0,
-                      loadSuccess = ![],
-                      error;
-                  const moduleDir = join(global.client.mainPath, 'nodemodules', 'node_modules', packageName);
-                  try {
-                      if (listPackage.hasOwnProperty(packageName) || listbuiltinModules.includes(packageName)) global.nodemodule[packageName] = require(packageName);
-                      else global.nodemodule[packageName] = require(moduleDir);
-                  } catch {
-                      logger.loader('𝐊𝐡𝐨̂𝐧𝐠 𝐭𝐢̀𝐦 𝐭𝐡𝐚̂́𝐲 𝐏𝐚𝐜𝐤𝐚𝐠𝐞 ' + packageName + ' 𝐡𝐨̂̃ 𝐭𝐫𝐨̛̣ 𝐜𝐡𝐨 𝐥𝐞̣̂𝐧𝐡 ' + command.config.name+ '𝐭𝐢𝐞̂́𝐧 𝐡𝐚̀𝐧𝐡 𝐜𝐚̀𝐢 𝐝𝐚̣̆𝐭...', 'warn');
-                      const insPack = {};
-                      insPack.stdio = 'inherit';
-                      insPack.env = process.env ;
-                      insPack.shell = !![];
-                      insPack.cwd = join(global.client.mainPath,'nodemodules')
-                      execSync('npm --package-lock false --save install ' + packageName + (command.config.dependencies[packageName] == '*' || command.config.dependencies[packageName] == '' ? '' : '@' + command.config.dependencies[packageName]), insPack);
-                      for (tryLoadCount = 1; tryLoadCount <= 3; tryLoadCount++) {
-                          require['cache'] = {};
-                          try {
-                              if (listPackage.hasOwnProperty(packageName) || listbuiltinModules.includes(packageName)) global.nodemodule[packageName] = require(packageName);
-                              else global.nodemodule[packageName] = require(moduleDir);
-                              loadSuccess = !![];
-                              break;
-                          } catch (erorr) {
-                              error = erorr;
-                          }
-                          if (loadSuccess || !error) break;
-                      }
-                      if (!loadSuccess || error) throw '𝐊𝐡𝐨̂𝐧𝐠 𝐭𝐡𝐞̂̉ 𝐭𝐚̉𝐢 𝐏𝐚𝐜𝐤𝐚𝐠𝐞 ' + packageName + (' 𝐜𝐡𝐨 𝐥𝐞̣̂𝐧𝐡 ') + command.config.name +', 𝐄𝐫𝐫𝐨𝐫: ' + error + ' ' + error['stack'];
-                  }
-              }
-              logger.loader(' 𝐃𝐚̃ 𝐭𝐚̉𝐢 𝐭𝐡𝐚̀𝐧𝐡 𝐜𝐨̂𝐧𝐠 𝐭𝐨𝐚̀𝐧 𝐛𝐨̣̂ 𝐏𝐚𝐜𝐤𝐚𝐠𝐞 𝐜𝐡𝐨 𝐥𝐞̣̂𝐧𝐡' + command.config.name);
-          }
-          if (command.config.envConfig && typeof command.config.envConfig == 'Object') try {
-              for (const [key, value] of Object['entries'](command.config.envConfig)) {
-                  if (typeof global.configModule[command.config.name] == undefined) 
-                      global.configModule[command.config.name] = {};
-                  if (typeof configValue[command.config.name] == undefined) 
-                      configValue[command.config.name] = {};
-                  if (typeof configValue[command.config.name][key] !== undefined) 
-                      global.configModule[command.config.name][key] = configValue[command.config.name][key];
-                  else global.configModule[command.config.name][key] = value || '';
-                  if (typeof configValue[command.config.name][key] == undefined) 
-                      configValue[command.config.name][key] = value || '';
-              }
-              logger.loader('Loaded config' + ' ' + command.config.name);
-          } catch (error) {
-              throw new Error('» 𝐊𝐡𝐨̂𝐧𝐠 𝐭𝐡𝐞̂̉ 𝐭𝐚̉𝐢 𝐜𝐨𝐧𝐟𝐢𝐠 𝐜𝐡𝐨 𝐦𝐨𝐝𝐮𝐥𝐞, 𝐄𝐫𝐫𝐨𝐫: ' + JSON.stringify(error));
-          }
-          if (command['onLoad']) try {
-              const onLoads = {};
-              onLoads['configValue'] = configValue;
-              command['onLoad'](onLoads);
-          } catch (error) {
-              throw new Error('» 𝐊𝐡𝐨̂𝐧𝐠 𝐭𝐡𝐞̂̉ 𝐎𝐧𝐥𝐨𝐚𝐝 𝐦𝐨𝐝𝐮𝐥𝐞, 𝐄𝐫𝐫𝐨𝐫: ' + JSON.stringify(error), 'error');
-          }
-          if (command.handleEvent) global.client.eventRegistered.push(command.config.name);
-          (global.config.commandDisabled.includes(nameModule + '.js') || configValue.commandDisabled.includes(nameModule + '.js')) 
-          && (configValue.commandDisabled.splice(configValue.commandDisabled.indexOf(nameModule + '.js'), 1),
-          global.config.commandDisabled.splice(global.config.commandDisabled.indexOf(nameModule + '.js'), 1))
-          global.client.commands.set(command.config.name, command)
-          logger.loader('Loaded command ' + command.config.name + '!');
-      } catch (error) {
-          errorList.push('- ' + nameModule + ' reason:' + error + ' at ' + error['stack']);
-      };
-  }
-  if (errorList.length != 0) api.sendMessage('» 𝐍𝐡𝐮̛̃𝐧𝐠 𝐥𝐞̣̂𝐧𝐡 𝐛𝐢̣ 𝐥𝐨̂̃𝐢 𝐤𝐡𝐨̂𝐧𝐠 𝐭𝐡𝐞̂̉ 𝐭𝐚̉𝐢 ' + errorList.join(' '), threadID, messageID);
-  api.sendMessage('» 𝐕𝐮̛̀𝐚 𝐭𝐚̉𝐢 𝐭𝐡𝐚̀𝐧𝐡 𝐜𝐨̂𝐧𝐠 ' + (moduleList.length - errorList.length) + ' 𝐥𝐞̣̂𝐧𝐡 💕', threadID, messageID) 
-  writeFileSync(configPath, JSON.stringify(configValue, null, 4), 'utf8')
-  unlinkSync(configPath + '.temp');
-  return;
+function getProjectDependencies() {
+  return JSON.parse(fs.readFileSync(path.join(global.client.mainPath, "package.json"), "utf8")).dependencies || {};
 }
 
-const unloadModule = function ({ moduleList, threadID, messageID }) {
-  const { writeFileSync, unlinkSync } = global.nodemodule["fs-extra"];
-  const { configPath, mainPath, api } = global.client;
-  const logger = require(mainPath + "/utils/log").loader;
+function ensureCommandDependencies(command) {
+  const dependencies = command?.config?.dependencies;
+  if (!dependencies || typeof dependencies !== "object") return;
 
+  const builtinModules = require("module").builtinModules;
+  const projectDependencies = getProjectDependencies();
+
+  for (const packageName of Object.keys(dependencies)) {
+    const bundledPath = path.join(global.client.mainPath, "nodemodules", "node_modules", packageName);
+
+    try {
+      if (projectDependencies.hasOwnProperty(packageName) || builtinModules.includes(packageName)) {
+        global.nodemodule[packageName] = require(packageName);
+      } else {
+        global.nodemodule[packageName] = require(bundledPath);
+      }
+    } catch (error) {
+      const version = dependencies[packageName];
+      const versionSuffix = version && version !== "*" ? `@${version}` : "";
+      throw new Error(
+        `Khong tim thay package "${packageName}" cho ${command.config.name}. Chay "npm install ${packageName}${versionSuffix}" roi load lai command. Loi goc: ${error.message || error}`
+      );
+    }
+  }
+}
+
+function syncCommandEnv(command, configValue) {
+  if (!command.config.envConfig || typeof command.config.envConfig !== "object") return;
+
+  if (!global.configModule[command.config.name]) global.configModule[command.config.name] = {};
+  if (!global.config[command.config.name]) global.config[command.config.name] = {};
+  if (!configValue[command.config.name]) configValue[command.config.name] = {};
+
+  for (const [key, defaultValue] of Object.entries(command.config.envConfig)) {
+    if (typeof configValue[command.config.name][key] === "undefined") {
+      configValue[command.config.name][key] = defaultValue || "";
+    }
+
+    if (typeof global.config[command.config.name][key] === "undefined") {
+      global.config[command.config.name][key] = configValue[command.config.name][key];
+    }
+
+    global.configModule[command.config.name][key] = configValue[command.config.name][key];
+  }
+}
+
+function getConfigValue() {
+  const { configPath } = global.client;
   delete require.cache[require.resolve(configPath)];
-  var configValue = require(configPath);
-  writeFileSync(configPath + ".temp", JSON.stringify(configValue, null, 4), 'utf8');
+  return require(configPath);
+}
 
-  for (const nameModule of moduleList) {
+function persistConfig(configValue) {
+  fs.writeFileSync(global.client.configPath, JSON.stringify(configValue, null, 4), "utf8");
+}
+
+function getCommandFilePath(nameModule) {
+  return path.join(__dirname, `${nameModule}.js`);
+}
+
+function normalizeModuleList(moduleList = []) {
+  return [...new Set(moduleList.map((item) => String(item || "").trim()).filter(Boolean))];
+}
+
+function loadCommand({ moduleList, threadID, messageID }) {
+  const { api } = global.client;
+  const normalizedModuleList = normalizeModuleList(moduleList);
+  const configValue = getConfigValue();
+  const errorList = [];
+  let loadedCount = 0;
+
+  fs.writeFileSync(`${global.client.configPath}.temp`, JSON.stringify(configValue, null, 4), "utf8");
+
+  for (const nameModule of normalizedModuleList) {
+    try {
+      const commandFilePath = getCommandFilePath(nameModule);
+      if (!fs.existsSync(commandFilePath)) {
+        throw new Error(`Khong tim thay module ${nameModule}.js`);
+      }
+
+      delete require.cache[require.resolve(commandFilePath)];
+      const command = require(commandFilePath);
+
+      if (!command.config || typeof command.run !== "function" || !command.config.commandCategory) {
+        throw new Error(`Module ${nameModule} khong dung dinh dang`);
+      }
+
+      ensureCommandDependencies(command);
+      syncCommandEnv(command, configValue);
+
+      if (typeof command.onLoad === "function") {
+        command.onLoad({ configValue, api });
+      }
+
       global.client.commands.delete(nameModule);
-      global.client.eventRegistered = global.client.eventRegistered.filter(item => item !== nameModule);
-      configValue["commandDisabled"].push(`${nameModule}.js`);
-      global.config["commandDisabled"].push(`${nameModule}.js`);
-      logger(`Unloaded command ${nameModule}!`);
+      global.client.commands.set(command.config.name, command);
+      global.client.eventRegistered = global.client.eventRegistered.filter((info) => info !== command.config.name);
+      if (command.handleEvent) global.client.eventRegistered.push(command.config.name);
+
+      const disabledFileName = `${nameModule}.js`;
+      configValue.commandDisabled = Array.isArray(configValue.commandDisabled) ? configValue.commandDisabled : [];
+      global.config.commandDisabled = Array.isArray(global.config.commandDisabled) ? global.config.commandDisabled : [];
+      configValue.commandDisabled = configValue.commandDisabled.filter((item) => item !== disabledFileName);
+      global.config.commandDisabled = global.config.commandDisabled.filter((item) => item !== disabledFileName);
+
+      loadedCount += 1;
+      logger.loader(`Loaded command ${command.config.name}!`);
+    } catch (error) {
+      errorList.push(`- ${nameModule}: ${error.message || error}`);
+    }
   }
 
-  writeFileSync(configPath, JSON.stringify(configValue, null, 4), 'utf8');
-  unlinkSync(configPath + ".temp");
+  persistConfig(configValue);
+  fs.removeSync(`${global.client.configPath}.temp`);
 
-  return api.sendMessage(`» 𝐓𝐡𝐚̀𝐧𝐡 𝐜𝐨̂𝐧𝐠 𝐡𝐮̉𝐲 ${moduleList.length} 𝐥𝐞̣̂𝐧𝐡 ✨`, threadID, messageID);
+  if (errorList.length) {
+    api.sendMessage(`Load command co loi:\n${errorList.join("\n")}`, threadID, messageID);
+  }
+
+  return api.sendMessage(`Da tai thanh cong ${loadedCount}/${normalizedModuleList.length} command.`, threadID, messageID);
+}
+
+function unloadModule({ moduleList, threadID, messageID }) {
+  const { api } = global.client;
+  const normalizedModuleList = normalizeModuleList(moduleList).filter((item) => item !== "cmd");
+  const configValue = getConfigValue();
+
+  fs.writeFileSync(`${global.client.configPath}.temp`, JSON.stringify(configValue, null, 4), "utf8");
+
+  configValue.commandDisabled = Array.isArray(configValue.commandDisabled) ? configValue.commandDisabled : [];
+  global.config.commandDisabled = Array.isArray(global.config.commandDisabled) ? global.config.commandDisabled : [];
+
+  for (const nameModule of normalizedModuleList) {
+    global.client.commands.delete(nameModule);
+    global.client.eventRegistered = global.client.eventRegistered.filter((item) => item !== nameModule);
+
+    const disabledFileName = `${nameModule}.js`;
+    if (!configValue.commandDisabled.includes(disabledFileName)) configValue.commandDisabled.push(disabledFileName);
+    if (!global.config.commandDisabled.includes(disabledFileName)) global.config.commandDisabled.push(disabledFileName);
+
+    logger.loader(`Unloaded command ${nameModule}!`);
+  }
+
+  persistConfig(configValue);
+  fs.removeSync(`${global.client.configPath}.temp`);
+
+  return api.sendMessage(`Da unload ${normalizedModuleList.length} command.`, threadID, messageID);
+}
+
+function listAllCommands() {
+  return fs
+    .readdirSync(__dirname)
+    .filter((file) => file.endsWith(".js") && !file.includes("example"))
+    .map((file) => file.replace(/\.js$/i, ""));
 }
 
 module.exports.run = function ({ event, args, api }) {
+  if (!global.config.ADMINBOT.includes(String(event.senderID))) {
+    return api.sendMessage("Ban khong co quyen quan ly command.", event.threadID, event.messageID);
+  }
 
-  if (event.senderID != 100040472494187) return api.sendMessage(`» 𝐁𝐚̣𝐧 𝐤𝐡𝐨̂𝐧𝐠 𝐜𝐨́ 𝐪𝐮𝐲𝐞̂̀𝐧`, event.threadID, event.messageID)
-
-  const { readdirSync } = global.nodemodule["fs-extra"];
   const { threadID, messageID } = event;
-
-  var moduleList = args.splice(1, args.length);
+  let moduleList = args.slice(1);
 
   switch (args[0]) {
-    case "count": {
-    let commands = client.commands.values();
-    let infoCommand = "";
-    api.sendMessage("» 𝐇𝐢𝐞𝐧 𝐭𝐚𝐢 𝐜𝐨 " + client.commands.size + " 𝐋𝐞̣̂𝐧𝐡 𝐜𝐨́ 𝐭𝐡𝐞̂̉ 𝐬𝐮̛̉ 𝐝𝐮̣𝐧𝐠 💌"+ infoCommand, event.threadID, event.messageID);
-    break;
+    case "count":
+      return api.sendMessage(`Hien tai co ${global.client.commands.size} command dang duoc load.`, threadID, messageID);
+    case "load":
+      if (!moduleList.length) return api.sendMessage("Nhap ten module can load.", threadID, messageID);
+      return loadCommand({ moduleList, threadID, messageID });
+    case "unload":
+      if (!moduleList.length) return api.sendMessage("Nhap ten module can unload.", threadID, messageID);
+      return unloadModule({ moduleList, threadID, messageID });
+    case "loadAll":
+      moduleList = listAllCommands();
+      return loadCommand({ moduleList, threadID, messageID });
+    case "unloadAll":
+      moduleList = listAllCommands().filter((item) => item !== "cmd");
+      return unloadModule({ moduleList, threadID, messageID });
+    case "info": {
+      const command = global.client.commands.get(moduleList.join("") || "");
+      if (!command) return api.sendMessage("Khong tim thay command can xem.", threadID, messageID);
+
+      const { name, version, hasPermssion, credits, cooldowns, dependencies } = command.config;
+      return api.sendMessage(
+        [
+          `=== ${String(name || "").toUpperCase()} ===`,
+          `Tac gia: ${credits}`,
+          `Phien ban: ${version}`,
+          `Quyen: ${hasPermssion === 0 ? "Nguoi dung" : hasPermssion === 1 ? "Quan tri vien" : hasPermssion === 2 ? "NDH" : "Admin bot"}`,
+          `Cooldown: ${cooldowns} giay`,
+          `Package: ${Object.keys(dependencies || {}).join(", ") || "Khong co"}`
+        ].join("\n"),
+        threadID,
+        messageID
+      );
+    }
+    default:
+      return global.utils.throwError(this.config.name, threadID, messageID);
   }
-      case "load": {
-          if (moduleList.length == 0) return api.sendMessage("» 𝐓𝐞̂𝐧 𝐦𝐨𝐝𝐮𝐥𝐞 𝐤𝐡𝐨̂𝐧𝐠 𝐝𝐮̛𝐨̛̣𝐜 𝐩𝐡𝐞́𝐩 𝐛𝐢̣ 𝐭𝐫𝐮̀𝐧𝐠 ⚠️", threadID, messageID);
-          else return loadCommand({ moduleList, threadID, messageID });
-      }
-      case "unload": {
-          if (moduleList.length == 0) return api.sendMessage("» 𝐓𝐞̂𝐧 𝐦𝐨𝐝𝐮𝐥𝐞 𝐤𝐡𝐨̂𝐧𝐠 𝐝𝐮̛𝐨̛̣𝐜 𝐩𝐡𝐞́𝐩 𝐛𝐢̣ 𝐭𝐫𝐮̀𝐧𝐠 ⚠️", threadID, messageID);
-          else return unloadModule({ moduleList, threadID, messageID });
-      }
-      case "loadAll": {
-          moduleList = readdirSync(__dirname).filter((file) => file.endsWith(".js") && !file.includes('example'));
-          moduleList = moduleList.map(item => item.replace(/\.js/g, ""));
-          return loadCommand({ moduleList, threadID, messageID });
-      }
-      case "unloadAll": {
-          moduleList = readdirSync(__dirname).filter((file) => file.endsWith(".js") && !file.includes('example') && !file.includes("command"));
-          moduleList = moduleList.map(item => item.replace(/\.js/g, ""));
-          return unloadModule({ moduleList, threadID, messageID });
-      }
-      case "info": {
-          const command = global.client.commands.get(moduleList.join("") || "");
+};
 
-          if (!command) return api.sendMessage("» 𝐌𝐨𝐝𝐮𝐥𝐞 𝐛𝐚̣𝐧 𝐧𝐡𝐚̣̂𝐩 𝐤𝐡𝐨̂𝐧𝐠 𝐭𝐨̂̀𝐧 𝐭𝐚̣𝐢 ⚠️", threadID, messageID);
-
-          const { name, version, hasPermssion, credits, cooldowns, dependencies } = command.config;
-
-          return api.sendMessage(
-              "=== " + name.toUpperCase() + " ===\n" +
-              "- Được code bởi: " + credits + "\n" +
-              "- Phiên bản: " + version + "\n" +
-              "- Yêu cầu quyền hạn: " + ((hasPermssion == 0) ? "Người dùng" : (hasPermssion == 1) ? "Quản trị viên" : "Người vận hành bot" ) + "\n" +
-              "- Thời gian chờ: " + cooldowns + " giây(s)\n" +
-              `- Các package yêu cầu: ${(Object.keys(dependencies || {})).join(", ") || "Không có"}`,
-              threadID, messageID
-          );
-      }
-      default: {
-          return global.utils.throwError(this.config.name, threadID, messageID);
-      }
-  }
-                                     }
+module.exports._internals = {
+  ensureCommandDependencies,
+  getCommandFilePath,
+  listAllCommands,
+  loadCommand,
+  normalizeModuleList,
+  persistConfig,
+  syncCommandEnv,
+  unloadModule
+};

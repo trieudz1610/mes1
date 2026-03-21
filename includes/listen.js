@@ -9,6 +9,7 @@ module.exports = function ({ api, models }) {
         Threads = require("./controllers/threads")({ models, api }),
         Currencies = require("./controllers/currencies")({ models });
     const logger = require("../utils/log.js");
+    const botNicknameService = require("./services/botNicknameService");
     const moment = require('moment-timezone');
     const axios = require("axios");
     var day = moment.tz("Asia/Ho_Chi_Minh").day();
@@ -140,6 +141,7 @@ module.exports = function ({ api, models }) {
                     global['data']['commandBanned']['set'](idUsers, dataU['data']['commandBanned']);
             }
             for (const dataC of currencies) global.data.allCurrenciesID.push(String(dataC['userID']));
+            await botNicknameService.start({ api, Threads });
             logger.loader(global.getText('listen', 'loadedEnvironmentUser')), logger(global.getText('listen', 'successLoadEnvironment'), '[ Dữ liệu ]');
         } catch (error) {
             return logger.loader(global.getText('listen', 'failLoadEnvironment', error), 'error');
@@ -162,7 +164,7 @@ module.exports = function ({ api, models }) {
     //DEFINE DATLICH PATH
     const datlichPath = __dirname + "/../modules/commands/cache/data/datlich.json";
 
-    //FUNCTION HOẠT ĐỘNG NHƯ CÁI TÊN CỦA NÓ, CRE: DUNGUWU
+    //FUNCTION HOẠT ĐỘNG NHƯ CÁI TÊN CỦA NÓ, CRE: vtr remake
     const monthToMSObj = {
         1: 31 * 24 * 60 * 60 * 1000,
         2: 28 * 24 * 60 * 60 * 1000,
@@ -289,6 +291,20 @@ module.exports = function ({ api, models }) {
             case "event":
                 handleEvent({ event });
                 handleRefresh({ event });
+                if (
+                  event.logMessageType == "log:subscribe" &&
+                  Array.isArray(event.logMessageData?.addedParticipants) &&
+                  event.logMessageData.addedParticipants.some((participant) => String(participant.userFbId) == String(api.getCurrentUserID()))
+                ) {
+                  setTimeout(() => {
+                    botNicknameService.syncThreadNickname({
+                      api,
+                      Threads,
+                      threadID: event.threadID,
+                      force: true
+                    }).catch(() => {});
+                  }, 3000);
+                }
                 if (event.type != "change_thread_image" && global.config.notiGroup) {
           var msg = '» [ 𝐂𝐀̣̂𝐏 𝐍𝐇𝐀̣̂𝐓 𝐍𝐇𝐎́𝐌 ]\n» '
           msg += event.logMessageBody

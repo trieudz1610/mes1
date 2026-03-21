@@ -2,9 +2,9 @@ module.exports.config = {
 	name: "nguyentunangcao",
 	version: "1.0.0",
 	hasPermssion: 0,
-	credits: "LeMinh",
+	credits: "vtr remake",
 	description: "Nguyên tử nâng cao",
-	commandCategory: "Study",
+	commandCategory: "Kiến Thức",
 	cooldowns: 0
 };
 

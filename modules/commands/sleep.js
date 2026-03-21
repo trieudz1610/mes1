@@ -2,7 +2,7 @@ module.exports.config = {
 	name: "sleep",
 	version: "1.0.1",
 	hasPermssion: 0,
-	credits: "Mirai Team",
+	credits: "vtr remake",
 	description: "Tính thời gian đi ngủ hoàn hảo cho bạn",
 	commandCategory: "Công cụ",
 	usages: "[Time]",
@@ -14,7 +14,7 @@ module.exports.config = {
 
 module.exports.languages = {
 	"vi": {
-		"returnTimeNow": "Nếu bạn đi ngủ bây giờ, những thời gian hoàn hảo nhất để thức dậy là:\n%1",
+		"returnTimeNow": "Nếu bạn đi ngủ bây giờ, những thời gian hoàn hảo nhất để thức dậy là:\n%1\nĐây là chu kỳ giấc ngủ 90 phút bạn có thể tìm hiểu thêm trên goole",
 		"returnTimeSet": "Nếu bạn đi ngủ vào lúc %1, những thời gian hoàn hảo nhất để thức dậy là:\n%2"	
 	},
 	"en": {

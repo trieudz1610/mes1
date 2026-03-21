@@ -1,0 +1,19 @@
+{
+  "profiles": [
+    {
+      "name": "default",
+      "label": "acc-chinh",
+      "enabled": true
+    },
+    {
+      "name": "acc2",
+      "label": "acc-phu-2",
+      "enabled": false
+    },
+    {
+      "name": "acc3",
+      "label": "acc-phu-3",
+      "enabled": false
+    }
+  ]
+}

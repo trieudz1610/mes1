@@ -1,20 +1,31 @@
+const botNicknameService = require("../../includes/services/botNicknameService");
+
 module.exports.config = {
   name: "antibd",
   eventType: ["log:user-nickname"],
-  version: "0.0.1",//beta
-  credits: "ProCoderCyrus",
-  description: "Chống đổi biệt danh của Bot"
+  version: "0.1.0",
+  credits: "vtr remake + Codex",
+  description: "Chong doi biet danh cua Bot"
 };
 
-module.exports.run = async function({ api, event, Users, Threads }) {
-    var { logMessageData, threadID, author } = event;
-    var botID = api.getCurrentUserID();
-    var { BOTNAME, ADMINBOT } = global.config;
-    var { nickname } = await Threads.getData(threadID, botID);
-    var nickname = nickname ? nickname : `『 ${global.config.PREFIX} 』 ⪼ ${global.config.BOTNAME}`;
-    if (logMessageData.participant_id == botID && author != botID && !ADMINBOT.includes(author) && logMessageData.nickname != nickname) {
-        api.changeNickname(nickname, threadID, botID)
-        var info = await Users.getData(author);
-       return api.sendMessage({ body: `${info.name} - 𝐁𝐚̣𝐧 𝐊𝐡𝐨̂𝐧𝐠 𝐂𝐨́ 𝐐𝐮𝐲𝐞̂̀𝐧!!!`}, threadID);
-    }  
-}
+module.exports.run = async function ({ api, event, Users, Threads }) {
+  const { logMessageData, threadID, author } = event;
+  const botID = String(api.getCurrentUserID());
+  const adminBot = Array.isArray(global.config.ADMINBOT) ? global.config.ADMINBOT.map(String) : [];
+  const desiredNickname = await botNicknameService.getDesiredNickname();
+  const fallbackNickname = `『 ${global.config.PREFIX} 』 ⪼ ${global.config.BOTNAME}`;
+  const nickname = desiredNickname || fallbackNickname;
+
+  if (
+    String(logMessageData.participant_id) === botID &&
+    String(author) !== botID &&
+    !adminBot.includes(String(author)) &&
+    logMessageData.nickname !== nickname
+  ) {
+    await botNicknameService.syncThreadNickname({ api, Threads, threadID, force: true });
+    const info = await Users.getData(author);
+    return api.sendMessage({
+      body: `${info.name} - Bạn không có quyền đổi biệt danh của bot!`
+    }, threadID);
+  }
+};

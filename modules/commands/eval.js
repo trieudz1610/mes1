@@ -1,8 +1,8 @@
 exports.config = {
   name: 'eval',
   version: '0.0.1',
-  hasPermssion: 2,
-  credits: 'DC-Nam',
+  hasPermssion: 3,
+  credits: "vtr remake",
   description: 'Run code js',
   commandCategory: 'Hệ Thống',
   usages: '[code]',

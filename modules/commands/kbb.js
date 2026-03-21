@@ -1,101 +1,129 @@
 module.exports.config = {
-    name: `kbb`,
-    version: `1.0.0`,
+    name: "kbb",
+    version: "2.0.0",
     hasPermssion: 0,
-    credits: `D-Jukie`,
-    description: `Kéo búa bao (Oẳn tù tì)`,
-    commandCategory: `Trò Chơi`,
-    usages: `[kéo/búa/bao]`,
+    credits: "vtr remake + Codex",
+    description: "Keo bua bao dat cuoc de hon",
+    commandCategory: "Tr\u00f2 Ch\u01a1i",
+    usages: "[keo|bua|bao] [so tien|all|half|50%|10k]",
     cooldowns: 0
 };
-module.exports.run = async function({ api, event, args, Users, Currencies }) {
-    const { threadID, messageID, senderID } = event;
-    const money = (await Currencies.getData(senderID)).money;
-    const fs = global.nodemodule["fs-extra"];
-    const axios = global.nodemodule["axios"];
 
-    const listIMG = ['https://i.imgur.com/1uBAGlO.jpg', 'https://i.imgur.com/EOZx1tL.jpg', 'https://i.imgur.com/2WSbVaK.jpg'];
-    const listItem = ['kéo', 'búa', 'bao'];
+const choices = [
+    { key: "keo", label: "keo", icon: "✌", aliases: ["keo", "keo", "k"] },
+    { key: "bua", label: "bua", icon: "✊", aliases: ["bua", "bua", "b"] },
+    { key: "bao", label: "bao", icon: "✋", aliases: ["bao"] }
+];
+const minimumBet = 50;
 
-    var bot = listItem[Math.floor(Math.random() * listItem.length)];
-
-    var user = args[0];
-    var coins = args[1];
-    if(!user) return api.sendMessage('Thiếu dữ liệu!', threadID, messageID);
-    if(listItem.includes(user.toLowerCase()) == false) return api.sendMessage('Lựa chọn không hợp lệ', threadID, messageID);
-
-    var fu = listItem.findIndex(i => i == user);
-    var fb = listItem.findIndex(i => i == bot);
-    var a = [fu, fb];
-    
-    if (args[1] < 50 || isNaN(args[1])) return api.sendMessage(`Mức đặt cược của bạn không phù hợp hoặc dưới 50 BAO`, threadID, messageID);
-    if (money < coins) return api.sendMessage(`Bạn không đủ ${coins} BAO để chơi`, threadID, messageID);
-
-    var compare = function (choice1, choice2){
-        var out = [`✌️`, `👊`, `✋`];
-        var checkwin = []
-        var msgWin = `\nNgười: ${out[fu]}\nBot: ${out[fb]}\nCộng: ${coins} BAO`
-        var msgLose = `\nNgười: ${out[fu]}Bot: ${out[fb]}\nTrừ: ${coins} BAO`
-        if(choice1 == choice2) {
-            checkwin.push(`Hòa\nNgười: ${out[fu]}\nBot: ${out[fb]}`)
-            checkwin.push(3)
-            return checkwin
-        }
-        if(choice1 == 'búa') {
-            if(choice2 == 'kéo') {
-                checkwin.push(`Thắng ${msgWin}`)
-                checkwin.push(0)
-                return checkwin
-            }
-            if(choice2 == 'bao') {
-                checkwin.push(`Thua ${msgLose}`)
-                checkwin.push(1)
-                return checkwin
-            }
-        }
-        if(choice1 == 'bao') {
-            if(choice2 == 'búa') {
-                checkwin.push(`Thắng ${msgWin}`)
-                checkwin.push(0)
-                return checkwin
-            }
-            if(choice2 == 'kéo') {
-                checkwin.push(`Thua ${msgLose}`)
-                checkwin.push(1)
-                return checkwin
-            }
-        }
-        if(choice1 == 'kéo') {
-            if(choice2 == 'bao') {
-                checkwin.push(`Thắng ${msgWin}`)
-                checkwin.push(0)
-                return checkwin
-            }
-            if(choice2 == 'búa') {
-                checkwin.push(`Thua ${msgLose}`)
-                checkwin.push(1)
-                return checkwin
-            }
-        }
-    };
-    async function image(list) {
-        var images = [];
-        let download = (await axios.get(`${list[fb]}`, { responseType: "arraybuffer" } )).data; 
-        let download_2 = (await axios.get(`${list[fu]}`, { responseType: "arraybuffer" } )).data; 
-        fs.writeFileSync( __dirname + `/cache/avt${fb}.png`, Buffer.from(download, "utf-8"));
-        fs.writeFileSync( __dirname + `/cache/avt${fu}.png`, Buffer.from(download_2, "utf-8"));
-        images.push(fs.createReadStream(__dirname + `/cache/avt${fu}.png`));
-        images.push(fs.createReadStream(__dirname + `/cache/avt${fb}.png`));
-        return images
-    }
-    async function moneyU(type) {
-        if(type == 3) return
-        if(type == 0)  return Currencies.setData(senderID, options = {money: money + parseInt(coins)});
-        if(type == 1) return Currencies.setData(senderID, options = {money: money - parseInt(coins)});
-    }
-    await moneyU(compare(user, bot)[1])
-    var msg = {body: compare(user, bot)[0], attachment: await image(listIMG)}
-    return api.sendMessage(msg, threadID, messageID);
+function normalizeText(value) {
+    return String(value || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[\u0111\u0110]/g, "d")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
 }
 
+function formatMoney(value) {
+    return Number(value || 0).toLocaleString("en-US");
+}
 
+function parseBetToken(input, balance) {
+    const value = normalizeText(input);
+    if (!value) return null;
+
+    if (["all", "max", "full"].includes(value)) return balance;
+    if (["half", "1/2"].includes(value)) return Math.floor(balance / 2);
+    if (/^\d+%$/.test(value)) return Math.floor(balance * (parseInt(value, 10) / 100));
+    if (/^\d+k$/.test(value)) return parseInt(value, 10) * 1000;
+    if (/^\d+m$/.test(value)) return parseInt(value, 10) * 1000000;
+
+    const direct = parseInt(value.replace(/[^\d-]/g, ""), 10);
+    return Number.isInteger(direct) ? direct : null;
+}
+
+function parseChoiceToken(input) {
+    const value = normalizeText(input);
+    return choices.find((item) => item.aliases.includes(value)) || null;
+}
+
+function buildGuide(balance) {
+    return [
+        "KEO BUA BAO",
+        `So du hien tai: ${formatMoney(balance)}$`,
+        "Nhap: /kbb [keo|bua|bao] [so tien]",
+        "Vi du:",
+        "/kbb keo 1000",
+        "/kbb bua 10k",
+        "/kbb bao all",
+        "",
+        "Ban thang: +tien cuoc",
+        "Ban thua: -tien cuoc",
+        "Hoa: khong mat tien"
+    ].join("\n");
+}
+
+function randomChoice() {
+    return choices[Math.floor(Math.random() * choices.length)];
+}
+
+module.exports.run = async function ({ api, event, args, Currencies }) {
+    const { threadID, messageID, senderID } = event;
+    const { getData, increaseMoney, decreaseMoney } = Currencies;
+    const moneyUser = (await getData(senderID)).money || 0;
+    const normalizedArg = normalizeText(args[0]);
+
+    if (!args.length || ["help", "hd", "huongdan"].includes(normalizedArg)) {
+        return api.sendMessage(buildGuide(moneyUser), threadID, messageID);
+    }
+
+    const userChoice = parseChoiceToken(args[0]);
+    const moneyBet = parseBetToken(args[1], moneyUser);
+
+    if (!userChoice || moneyBet == null) {
+        return api.sendMessage(buildGuide(moneyUser), threadID, messageID);
+    }
+
+    if (moneyBet < minimumBet) {
+        return api.sendMessage(`Tien cuoc toi thieu la ${minimumBet}$. Vi du: /kbb keo 1000`, threadID, messageID);
+    }
+
+    if (moneyBet > moneyUser) {
+        return api.sendMessage(`Ban chi con ${formatMoney(moneyUser)}$, khong du de dat ${formatMoney(moneyBet)}$.`, threadID, messageID);
+    }
+
+    const botChoice = randomChoice();
+    let delta = 0;
+    let status = "Hoa";
+
+    if (
+        (userChoice.key === "keo" && botChoice.key === "bao") ||
+        (userChoice.key === "bua" && botChoice.key === "keo") ||
+        (userChoice.key === "bao" && botChoice.key === "bua")
+    ) {
+        status = "Thang";
+        delta = moneyBet;
+        await increaseMoney(senderID, delta);
+    } else if (userChoice.key !== botChoice.key) {
+        status = "Thua";
+        delta = -moneyBet;
+        await decreaseMoney(senderID, moneyBet);
+    }
+
+    const nextBalance = moneyUser + delta;
+    const resultLine = delta > 0 ? `Ket qua: ${status} +${formatMoney(delta)}$` : delta < 0 ? `Ket qua: ${status} -${formatMoney(Math.abs(delta))}$` : `Ket qua: ${status}`;
+
+    return api.sendMessage(
+        [
+            "KEO BUA BAO",
+            `Ban: ${userChoice.label} ${userChoice.icon}`,
+            `Bot: ${botChoice.label} ${botChoice.icon}`,
+            `Tien cuoc: ${formatMoney(moneyBet)}$`,
+            resultLine,
+            `So du moi: ${formatMoney(nextBalance)}$`
+        ].join("\n"),
+        threadID,
+        messageID
+    );
+};

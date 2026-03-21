@@ -1,168 +1,244 @@
-// danh sách công việc
-let works = {
-    '😠': {
-        name: 'câu cá',
-        img: 'https://i.imgur.com/DoB5Cw8.gif',
+const works = [
+    {
+        name: "cau ca",
         done: [
-            ['{name} bạn vừa bắt được con cá đèn lồng và bán được {money}$', 'https://i.imgur.com/BXng765.jpeg'],
-            ['{name} bạn vừa bắt được cá mập và bán được {money}$', 'https://i.imgur.com/dyLyvOA.jpeg'],
-           ['{name} bạn vừa bắt được tôm tít và bán được {money}$', 'https://i.imgur.com/YJiCTWH.jpeg'],
-           ['{name} bạn vừa bắt được cá ngừ và bán được {money}$', 'https://i.imgur.com/eshOIiJ.jpeg'],
-           ['{name} bạn vừa bắt được cá mập và bán được  {money}$', 'https://i.imgur.com/dyLyvOA.jpeg'],
-          ['{name} bạn vừa bắt được cá thu và bán được {money}$', 'https://i.imgur.com/YAS5iGM.jpeg'],
-          ['{name} bạn vừa bắt được cá koi và bán được {money}$', 'https://i.imgur.com/BXwB4xZ.png'],
-          ['{name} bạn vừa bắt được cá trê và bán được {money}$', 'https://i.imgur.com/IE6LQU3.png'],
-          ['{name} bạn vừa bắt được tôm hùm đất và bán được {money}$', 'https://i.imgur.com/XbSWNha.png'],
-          ['{name} bạn vừa bắt được cá kiếm và bán được {money}$', 'https://i.imgur.com/nLndbMc.png'],
-          ['{name} bạn vừa bắt được cá vẹt và bán được {money}$', 'https://i.imgur.com/7H5XwLb.png'],
-          ['{name} bạn vừa bắt được cá hề và bán được {money}$', 'https://i.imgur.com/cLvJZlM.png'],
-           ['{name} bạn vừa bắt được cá vây tay và bán được {money}$', 'https://i.imgur.com/jw5bqu7.png'],
-            ['{name} bạn vừa bắt được cá chép và bán được {money}$', 'https://i.imgur.com/7hVzeDJ.png'],
-          ['{name} bạn vừa bắt được cá mập trắng lớn và bán được {money}$', 'https://i.imgur.com/TuMhGBS.png'],
-            ['{name} bạn vừa bắt được cá mập nhám búa và bán được {money}$', 'https://i.imgur.com/JDVZ3J7.jpeg'],
-          ['{name} bạn vừa bắt được cá hồi và bán được {money}$', 'https://i.imgur.com/wKijFF0.png'],
-          ['{name} bạn vừa bắt được cá khủng long hoàng đế và bán được {money}$', 'https://i.imgur.com/w42NHef.png'],
-          ['{name} bạn vừa bắt được cá hồng vịnh và bán được {money}$', 'https://i.imgur.com/UjdnHhE.png'],
-          ['bạn vừa bắt được cá vượng miệng rộng và bán được {money}$', 'https://i.imgur.com/Cw0qh57.png'],
-          ['{name} bạn vừa bắt được cá betta và bán được {money}$', 'https://i.imgur.com/d33003f.png'],
-           ['{name} bạn vừa bắt được cá rô phi và bán được {money}$', 'https://i.imgur.com/sqBRoDe.png'],
-           ['{name} bạn vừa bắt được cá ngừ đại dương và bán được {money}$', 'https://i.imgur.com/A1qXwXV.png'],
-           ['{name} bạn vừa bắt được cá nhám voi và bán được {money}$', 'https://i.imgur.com/K7Qy4mI.png'],
-           ['{name} bạn vừa bắt được cá pecca vàng và bán được {money}$', 'https://i.imgur.com/S9Qqr3D.png'], 
-          ['{name} bạn vừa bắt được cá mù lán chấm hoa và bán được {money}$', 'https://i.imgur.com/A5XeYbS.png'],
+            "{name} vua bat duoc ca den long va ban duoc {money}$",
+            "{name} vua bat duoc ca map va ban duoc {money}$",
+            "{name} vua bat duoc tom tit va ban duoc {money}$",
+            "{name} vua bat duoc ca ngu va ban duoc {money}$",
+            "{name} vua bat duoc ca thu va ban duoc {money}$",
+            "{name} vua bat duoc ca koi va ban duoc {money}$",
+            "{name} vua bat duoc ca tre va ban duoc {money}$",
+            "{name} vua bat duoc ca chep va ban duoc {money}$"
         ]
     },
-    '❤': {
-        name: 'săn thú hoang',
-        img: 'https://i.imgur.com/jc2j4ps.gif',
+    {
+        name: "san thu hoang",
         done: [
-            ['{name} bắn được con rắn và bán được {money}$', 'https://i.imgur.com/Q7vv6mG.jpg'],
-           ['{name} bắn được con rồng komodo và bán được {money}$', 'https://i.imgur.com/Y8mfwPN.jpeg'],
-           ['{name} bắn được con bói cá và bán được {money}$', 'https://i.imgur.com/XAM9Ne6.jpeg'],
-           ['{name} bắn được con gấu nâu và bán được {money}$', 'https://i.imgur.com/A3OxqoB.jpeg'],
-           ['{name} bắn được con rắn Anaconda và bán được {money}$', 'https://i.imgur.com/4z6kr8V.jpeg'],
-           ['{name} bắn được con huơu và bán được {money}$', 'https://i.imgur.com/lHQKacE.jpg'],
-           ['{name} bắn được con heo rừng và bán được {money}$', 'https://i.imgur.com/eQQUR3s.jpg'],
-           ['{name} bắn được con sư tử và bán được {money}$', 'https://i.imgur.com/ThGSaPn.jpg'],
-    
-          
+            "{name} ban duoc con ran va ban duoc {money}$",
+            "{name} ban duoc con rong komodo va ban duoc {money}$",
+            "{name} ban duoc con boi ca va ban duoc {money}$",
+            "{name} ban duoc con gau nau va ban duoc {money}$"
         ]
     },
-  '😢': { 
-    name: 'Đào đá', 
-    img: 'https://i.imgur.com/zBWwXzN.gif', 
-    done: [ 
-      ['{name} đã đào được viên kim cương và bán được {money}$', 'https://i.imgur.com/9cHq8nN.png'],
-       ['{name} đã đào được vàng và bán được {money}$', 'https://i.imgur.com/HB0Bmqo.jpg'],
-       ['{name} đã đào được quặng sắt và bán được {money}$', 'https://i.imgur.com/wD0VEZ8.png'],
-      ['{name} đã đào được ngọc lục bảo và bán được {money}$', 'https://i.imgur.com/NyYurEd.jpg'],
-       ['{name} đã đào được ngọc anh tím và bán được {money}$', 'https://i.imgur.com/8kc5m2L.jpg'],
-       ['{name} đã đào được than đá và bán được {money}$', 'https://i.imgur.com/CY3lCqx.jpg'],
-       ['{name} đã đào được ruby cực hiếm và bán được {money}$', 'https://i.imgur.com/OoP1Smk.jpg'],
-
-      ]
-  },
-  '👍': {
-        name: 'bắn chim',
-        img: 'https://i.imgur.com/4DctekU.gif',
+    {
+        name: "dao da",
         done: [
-            ['{name} bắn được con chim đen và bán được {money}$', 'https://i.imgur.com/IPeNm8n.jpeg'],
-           ['{name} bắn được con đại bàng và bán được {money}$', 'https://i.imgur.com/EklUNah.jpeg'],
-           ['{name} bắn được con chim én và bán được {money}$', 'https://i.imgur.com/kUhS155.jpeg'],
-           ['{name} bắn được con chim vành khuyên và bán được {money}$', 'https://i.imgur.com/DErkrnd.jpeg'],
-           ['{name} bắn được con chim đuôi dài và bán được {money}$', 'https://i.imgur.com/PMaurmG.jpeg'],
-           ['{name} bắn được con chim chích chòe và bán được {money}$', 'https://i.imgur.com/muJCa5P.jpeg'],
-           ['{name} bắn được con vẹt và bán được {money}$', 'https://i.imgur.com/2nN01CY.jpeg'],
-           ['{name} bắn được con chim họa mi và bán được {money}$', 'https://i.imgur.com/88Cq2Hf.jpeg'],
-           ['{name} bắn được con chim chào mào và bán được {money}$', 'https://i.imgur.com/9R8BrMF.jpeg'],
-          ['{name} bắn được con chim sẻ và bán được {money}$', 'https://i.imgur.com/yZcWTT6.jpeg'],
-           ['{name} bắn được con chim vàng anh và bán được {money}$', 'https://i.imgur.com/bk9a6e4.jpeg'],
-           ['{name} bắn được con chim chìa vôi và bán được {money}$', 'https://i.imgur.com/SxhsgX2.jpeg'],
-           ['{name} bắn được con chim cu gáy và bán được {money}$', 'https://i.imgur.com/ZdFZQ1N.jpeg'],
-           ['{name} bắn được con chim yến phụng và bán được {money}$', 'https://i.imgur.com/FG61Y7R.jpeg'],
-          ['{name} bắn được con chim sơn ca và bán được {money}$', 'https://i.imgur.com/XZSGXkL.jpeg'],
+            "{name} da dao duoc vien kim cuong va ban duoc {money}$",
+            "{name} da dao duoc vang va ban duoc {money}$",
+            "{name} da dao duoc quang sat va ban duoc {money}$",
+            "{name} da dao duoc ngoc luc bao va ban duoc {money}$"
+        ]
+    },
+    {
+        name: "ban chim",
+        done: [
+            "{name} ban duoc con chim den va ban duoc {money}$",
+            "{name} ban duoc con dai bang va ban duoc {money}$",
+            "{name} ban duoc con chim en va ban duoc {money}$"
+        ]
+    },
+    {
+        name: "giao hang",
+        done: [
+            "{name} vua giao mot don hang thanh cong va nhan duoc {money}$",
+            "{name} ship do an den tan noi va bo tui {money}$",
+            "{name} chay don xuyen trua va kiem duoc {money}$"
+        ]
+    },
+    {
+        name: "phuc vu quan cafe",
+        done: [
+            "{name} vua phuc vu ca ban dong khach va nhan {money}$ tien tip",
+            "{name} pha cafe cho khach va duoc tra {money}$",
+            "{name} don ban that nhanh va nhan duoc {money}$"
+        ]
+    },
+    {
+        name: "ban banh mi",
+        done: [
+            "{name} ban het me banh mi buoi sang va lai {money}$",
+            "{name} vua ban banh mi trung xuc xich va thu ve {money}$",
+            "{name} dong khach mua banh mi nen kiem duoc {money}$"
+        ]
+    },
+    {
+        name: "lam nong trai",
+        done: [
+            "{name} thu hoach rau sach va ban duoc {money}$",
+            "{name} vua vat sua bo xong va kiem duoc {money}$",
+            "{name} cham soc vuon trai cay va thu ve {money}$"
+        ]
+    },
+    {
+        name: "sua xe",
+        done: [
+            "{name} thay lop xe cho khach va nhan {money}$",
+            "{name} sua may thanh cong va kiem duoc {money}$",
+            "{name} bao tri dong co cho khach va bo tui {money}$"
+        ]
+    },
+    {
+        name: "lap trinh freelance",
+        done: [
+            "{name} fix bug xuyen dem va nhan duoc {money}$",
+            "{name} ban giao website dung han va kiem {money}$",
+            "{name} vua code xong tinh nang moi va duoc tra {money}$"
+        ]
+    },
+    {
+        name: "thiet ke do hoa",
+        done: [
+            "{name} lam poster cho khach va nhan {money}$",
+            "{name} thiet ke logo dep nen kiem duoc {money}$",
+            "{name} vua chot file banner va thu ve {money}$"
+        ]
+    },
+    {
+        name: "stream game",
+        done: [
+            "{name} stream mot tran cuc hay va nhan donate {money}$",
+            "{name} len xu huong nho mot pha highlight va kiem {money}$",
+            "{name} vua het buoi stream va tong ket duoc {money}$"
+        ]
+    },
+    {
+        name: "thu gom ve chai",
+        done: [
+            "{name} gom duoc dong nat va ban duoc {money}$",
+            "{name} thu mua ve chai ca buoi va kiem {money}$",
+            "{name} vua phan loai phe lieu xong va thu ve {money}$"
+        ]
+    },
+    {
+        name: "chup anh su kien",
+        done: [
+            "{name} chup anh cho mot buoi tiec va nhan {money}$",
+            "{name} vua giao album cho khach va duoc tra {money}$",
+            "{name} bat duoc nhieu khoanh khac dep va kiem {money}$"
+        ]
+    },
+    {
+        name: "dan nhac duong pho",
+        done: [
+            "{name} hat giua pho va nhan duoc {money}$ tu nguoi nghe",
+            "{name} dan mot ban nhac cuc hay va gom duoc {money}$",
+            "{name} vua ket thuc buoi dien nho va thu ve {money}$"
+        ]
+    }
+];
 
-          ],
-  },
-    // thêm tiếp công việc...
-};
+const COOLDOWN_MS = 60 * 60 * 1000;
 
-
-exports.config = {
-    name: 'works',
-    version: '0.0.1',
+module.exports.config = {
+    name: "work",
+    version: "1.0.0",
     hasPermssion: 0,
-    credits: 'DC-Nam',
-    description: 'work',
-    commandCategory: 'Tiện ích',
-    usages: '[]',
+    credits: "vtr remake + Codex",
+    description: "Lam viec de nhan tien",
+    commandCategory: "Kiem Tien",
+    usages: "",
     cooldowns: 3
 };
-let stream_url = url=>require('axios').get(url, {
-    responseType: 'stream',
-}).then(res=>res.data);
-let _0 = x=>x < 10?'0'+x: x;
-let random = (min, max)=>Math.random()*(max-min+1)+min<<0;
-exports.run = o=>o.api.sendMessage({
-        body: `[ Công việc]\n${Object.entries(works).map(($, i)=>`[${i+1} / ${$[0]}] ${$[1].name}`).join('\n')}\n\n-> thả icon để làm việc tương ứng hoặc Reply STT.`,
-    }, o.event.threadID, (err, res)=>(res.name = exports.config.name, res.event = o.event, global.client.handleReaction.push(res), global.client.handleReply.push(res)), o.event.messageID); 
-exports.handleReaction = async o=>{
-    let _ = o.handleReaction;
-    let uid = o.event.userID;
-    let user = await o.Users.getData(uid);if (!user)return send(`Error`);
-    let data = user.data;
-    let send = (msg, callback) => o.api.sendMessage(msg, o.event.threadID, callback, o.event.messageID);
-    
-    if  (!data)user.data = {};
-    if (uid != _.event.senderID)return;
-    if (typeof data.work != undefined && data.work>= Date.now())return (x=>send(`hãy làm việc sau: ${_0(x/1000/60<<0)} phút ${_0(x/1000%60<<0)} giây.`))(data.work-Date.now());
 
-    let work = works[o.event.reaction];
-    let msg = {};
+function padNumber(value) {
+    return value < 10 ? `0${value}` : String(value);
+}
 
-    if (!work)return send(`Công việc không có trong danh sách`);
+function randomInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+}
 
-    data.work = Date.now()+(1000*60*5);
-    o.Users.setData(uid, user);
-    let wgm = await new Promise(async resolve=>send({
-        body: `Đang ${work.name}...`,
-        attachment: work.img?await stream_url(work.img):[],
-    }, (err, res)=>resolve(res || {})));
-    await new Promise(out=>setTimeout(out, 1000*3.5));
-    let done = work.done[Math.random()*work.done.length<<0];
-    let $ = random(1000, 5000);
-    msg.body = done[0].replace(/{name}/g, user.name).replace(/{money}/g, $);
-    if (!!done[1])msg.attachment = await stream_url(done[1]);
-    send(msg, ()=>o.api.unsendMessage(wgm.messageID));
-    o.Currencies.increaseMoney(uid, $);
+function ensureReplyStore() {
+    if (!global.client) global.client = {};
+    if (!Array.isArray(global.client.handleReply)) global.client.handleReply = [];
+}
+
+function removeReply(messageID) {
+    ensureReplyStore();
+    global.client.handleReply = global.client.handleReply.filter((item) => item.messageID !== messageID);
+}
+
+function buildMenuText() {
+    return [
+        "[ Cong viec ]",
+        ...works.map((work, index) => `[${index + 1}] ${work.name}`),
+        "",
+        "-> Reply so tuong ung de chon cong viec."
+    ].join("\n");
+}
+
+async function sendMenu({ api, event, replyHandlerName }) {
+    ensureReplyStore();
+    return api.sendMessage({ body: buildMenuText() }, event.threadID, (error, info) => {
+        if (!error && info && info.messageID) {
+            global.client.handleReply.push({
+                name: replyHandlerName,
+                author: event.senderID,
+                originEvent: event,
+                messageID: info.messageID
+            });
+        }
+    }, event.messageID);
+}
+
+async function processChoice({ api, event, Users, Currencies, handleReply }) {
+    const uid = event.senderID;
+    const user = await Users.getData(uid);
+    if (!user) return api.sendMessage("Error", event.threadID, event.messageID);
+    if (String(uid) !== String(handleReply.author)) return;
+
+    const data = user.data || {};
+    const send = (msg) => api.sendMessage(msg, event.threadID, event.messageID);
+
+    if (data.work && data.work >= Date.now()) {
+        const remaining = data.work - Date.now();
+        return send(`Hay lam viec sau: ${padNumber(Math.floor(remaining / 60000))} phut ${padNumber(Math.floor((remaining / 1000) % 60))} giay.`);
+    }
+
+    const index = parseInt(event.body, 10) - 1;
+    if (Number.isNaN(index) || index < 0 || index >= works.length) {
+        return send(`Cong viec khong hop le, vui long reply so tu 1 den ${works.length}.`);
+    }
+
+    const work = works[index];
+    data.work = Date.now() + COOLDOWN_MS;
+    await Users.setData(uid, { ...user, data });
+
+    removeReply(handleReply.messageID);
+    api.unsendMessage(handleReply.messageID);
+
+    await send(`Dang ${work.name}...`);
+    await new Promise((resolve) => setTimeout(resolve, 3500));
+
+    const done = work.done[randomInt(0, work.done.length - 1)];
+    const money = randomInt(5000, 20000);
+    await send(done.replace(/{name}/g, user.name).replace(/{money}/g, money));
+    return Currencies.increaseMoney(uid, money);
+}
+
+async function runWork(context, options = {}) {
+    const replyHandlerName = options.replyHandlerName || module.exports.config.name;
+    return sendMenu({
+        api: context.api,
+        event: context.event,
+        replyHandlerName
+    });
+}
+
+async function handleReplyWork(context) {
+    return processChoice(context);
+}
+
+module.exports.runWork = runWork;
+module.exports.handleReplyWork = handleReplyWork;
+
+module.exports.run = async function (context) {
+    return runWork(context, {
+        replyHandlerName: module.exports.config.name
+    });
 };
-exports.handleReply = async o=>{
-    let _ = o.handleReply;
-    let uid = o.event.senderID;
-    let user = await o.Users.getData(uid);if (!user)return send(`Error`);
-    let data = user.data;
-    let send = (msg, callback) => o.api.sendMessage(msg, o.event.threadID, callback, o.event.messageID);
-    
-    if  (!data)user.data = {};
-    if (uid != _.event.senderID)return;
-    if (typeof data.work != undefined && data.work>= Date.now())return (x=>send(`hãy làm việc sau: ${_0(x/1000/60<<0)} phút ${_0(x/1000%60<<0)} giây.`))(data.work-Date.now());
 
-    let work = Object.values(works)[o.event.body-1];
-    let msg = {};
-
-    if (!work)return send(`Công việc không có trong danh sách`);
-
-    data.work = Date.now()+(1000*60*5);
-    o.Users.setData(uid, user);
-    let wgm = await new Promise(async resolve=>send({
-        body: `Đang ${work.name}...`,
-        attachment: work.img?await stream_url(work.img):[],
-    }, (err, res)=>resolve(res || {})));
-    await new Promise(out=>setTimeout(out, 1000*3.5));
-    let done = work.done[Math.random()*work.done.length<<0];
-    let $ = random(1000, 5000);
-    msg.body = done[0].replace(/{name}/g, user.name).replace(/{money}/g, $);
-    if (!!done[1])msg.attachment = await stream_url(done[1]);
-    send(msg, ()=>o.api.unsendMessage(wgm.messageID));
-    o.Currencies.increaseMoney(uid, $);
+module.exports.handleReply = async function (context) {
+    return handleReplyWork(context);
 };

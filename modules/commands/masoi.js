@@ -1,10 +1,10 @@
 
-var axios = require("axios");  const { join, basename,resolve  } = require("path");var os = require('os');var request = require("request");const { unlinkSync,readdirSync, readFileSync, writeFileSync, existsSync, copySync, createWriteStream, createReadStream } = require("fs-extra");
+var axios = require("axios");  const { join, basename,resolve  } = require("path");var os = require('os');var request = require("request");const { unlinkSync,readdirSync, readFileSync, writeFileSync, existsSync, copySync, createWriteStream, createReadStream, ensureDirSync } = require("fs-extra");
 module.exports.config = {
   name: "masoi",
   version: "1.0.0",
   hasPermssion: 0,
-  credits: "Horizon",
+  credits: "vtr remake",
   description: "Ma Sói",
   commandCategory: "Trò Chơi",
   usages: "masoi",
@@ -16,42 +16,44 @@ var userName;
   else userName = os.userInfo().username;
   
 module.exports.onLoad = async function () {
-  if (!existsSync(__dirname + '/cache/masoi/werewolf.json')) {
+  const cacheDir = __dirname + '/cache/masoi';
+  ensureDirSync(cacheDir);
+  if (!existsSync(cacheDir + '/werewolf.json')) {
     var { data } = await axios.get('https://raw.githubusercontent.com/J-JRT/api2/mainV2/masoi.json', { method: 'GET' });
-    writeFileSync(__dirname + '/cache/masoi/werewolf.json', JSON.stringify(data,null,2), 'utf8');
+    writeFileSync(cacheDir + '/werewolf.json', JSON.stringify(data,null,2), 'utf8');
   }
-  if (!existsSync(__dirname + '/cache/masoi/DanLang.png')) {
-    request('https://thuthuatchoi.com/media/photos/shares/Boardgame/masoi/Ma_soi_Ultimate/villager.png').pipe(createWriteStream(__dirname + '/cache/masoi/DanLang.png'));
+  if (!existsSync(cacheDir + '/DanLang.png')) {
+    request('https://thuthuatchoi.com/media/photos/shares/Boardgame/masoi/Ma_soi_Ultimate/villager.png').pipe(createWriteStream(cacheDir + '/DanLang.png'));
   }
-  if (!existsSync(__dirname + '/cache/masoi/TienTri.png')) {
-    request('https://thuthuatchoi.com/media/photos/shares/Boardgame/masoi/Ma_soi_Ultimate/seer.png').pipe(createWriteStream(__dirname + '/cache/masoi/TienTri.png'));
+  if (!existsSync(cacheDir + '/TienTri.png')) {
+    request('https://thuthuatchoi.com/media/photos/shares/Boardgame/masoi/Ma_soi_Ultimate/seer.png').pipe(createWriteStream(cacheDir + '/TienTri.png'));
   }
-  if (!existsSync(__dirname + '/cache/masoi/BaoVe.png')) {
-    request('https://thuthuatchoi.com/media/photos/shares/Boardgame/masoi/Ma_soi_Ultimate/bodyguard.png').pipe(createWriteStream(__dirname + '/cache/masoi/BaoVe.png'));
+  if (!existsSync(cacheDir + '/BaoVe.png')) {
+    request('https://thuthuatchoi.com/media/photos/shares/Boardgame/masoi/Ma_soi_Ultimate/bodyguard.png').pipe(createWriteStream(cacheDir + '/BaoVe.png'));
   }
-  if (!existsSync(__dirname + '/cache/masoi/ThoSan.png')) {
-    request('https://thuthuatchoi.com/media/photos/shares/Boardgame/masoi/Ma_soi_Ultimate/hunter.png').pipe(createWriteStream(__dirname + '/cache/masoi/ThoSan.png'));
+  if (!existsSync(cacheDir + '/ThoSan.png')) {
+    request('https://thuthuatchoi.com/media/photos/shares/Boardgame/masoi/Ma_soi_Ultimate/hunter.png').pipe(createWriteStream(cacheDir + '/ThoSan.png'));
   }
-  if (!existsSync(__dirname + '/cache/masoi/PhuThuy.png')) {
-    request('https://thuthuatchoi.com/media/photos/shares/Boardgame/masoi/Ma_soi_Ultimate/witch.png').pipe(createWriteStream(__dirname + '/cache/masoi/PhuThuy.png'));
+  if (!existsSync(cacheDir + '/PhuThuy.png')) {
+    request('https://thuthuatchoi.com/media/photos/shares/Boardgame/masoi/Ma_soi_Ultimate/witch.png').pipe(createWriteStream(cacheDir + '/PhuThuy.png'));
   }
-  if (!existsSync(__dirname + '/cache/masoi/Cupid.png')) {
-    request('https://thuthuatchoi.com/media/photos/shares/Boardgame/masoi/Ma_soi_Ultimate/cupid.png').pipe(createWriteStream(__dirname + '/cache/masoi/Cupid.png'));
+  if (!existsSync(cacheDir + '/Cupid.png')) {
+    request('https://thuthuatchoi.com/media/photos/shares/Boardgame/masoi/Ma_soi_Ultimate/cupid.png').pipe(createWriteStream(cacheDir + '/Cupid.png'));
   }
-  if (!existsSync(__dirname + '/cache/masoi/GiaLang.png')) {
-    request('https://thuthuatchoi.com/media/photos/shares/Boardgame/masoi/la-bai-gia-lang.jpg').pipe(createWriteStream(__dirname + '/cache/masoi/GiaLang.png'));
+  if (!existsSync(cacheDir + '/GiaLang.png')) {
+    request('https://thuthuatchoi.com/media/photos/shares/Boardgame/masoi/la-bai-gia-lang.jpg').pipe(createWriteStream(cacheDir + '/GiaLang.png'));
   }
-  if (!existsSync(__dirname + '/cache/masoi/CoBe.png')) {
-    request('https://thuthuatchoi.com/media/photos/shares/Boardgame/masoi/la-bai-ban-soi.jpg').pipe(createWriteStream(__dirname + '/cache/masoi/CoBe.png'));
+  if (!existsSync(cacheDir + '/CoBe.png')) {
+    request('https://thuthuatchoi.com/media/photos/shares/Boardgame/masoi/la-bai-ban-soi.jpg').pipe(createWriteStream(cacheDir + '/CoBe.png'));
   }
-  if (!existsSync(__dirname + '/cache/masoi/CanhSatTruong.png')) {
-    request('https://thuthuatchoi.com/media/photos/shares/Boardgame/masoi/Ma_soi_Ultimate/mayor.png').pipe(createWriteStream(__dirname + '/cache/masoi/CanhSatTruong.png'));
+  if (!existsSync(cacheDir + '/CanhSatTruong.png')) {
+    request('https://thuthuatchoi.com/media/photos/shares/Boardgame/masoi/Ma_soi_Ultimate/mayor.png').pipe(createWriteStream(cacheDir + '/CanhSatTruong.png'));
   }
-  if (!existsSync(__dirname + '/cache/masoi/SoiThuong.png')) {
-    request('https://thuthuatchoi.com/media/photos/shares/Boardgame/masoi/Ma_soi_Ultimate/werewolf.png').pipe(createWriteStream(__dirname + '/cache/masoi/SoiThuong.png'));
+  if (!existsSync(cacheDir + '/SoiThuong.png')) {
+    request('https://thuthuatchoi.com/media/photos/shares/Boardgame/masoi/Ma_soi_Ultimate/werewolf.png').pipe(createWriteStream(cacheDir + '/SoiThuong.png'));
   }
-  if (!existsSync(__dirname + '/cache/masoi/SoiCon.png')) {
-    request('https://thuthuatchoi.com/media/photos/shares/Boardgame/masoi/Ma_soi_Ultimate/wolf-cub.png').pipe(createWriteStream(__dirname + '/cache/masoi/SoiCon.png'));
+  if (!existsSync(cacheDir + '/SoiCon.png')) {
+    request('https://thuthuatchoi.com/media/photos/shares/Boardgame/masoi/Ma_soi_Ultimate/wolf-cub.png').pipe(createWriteStream(cacheDir + '/SoiCon.png'));
   }
 }
 

@@ -1,105 +1,169 @@
 const { spawn } = require("child_process");
-const { readFileSync } = require("fs-extra");
-const http = require("http");
 const axios = require("axios");
-const semver = require("semver");
 const logger = require("./utils/log");
-const express = require('express');
-const path = require('path');
-const chalk = require('chalkercli');
-const chalk1 = require('chalk');
-const CFonts = require('cfonts');
+const express = require("express");
+const path = require("path");
+const chalk = require("chalkercli");
+const { loadEnvFiles } = require("./config/runtime");
+const { readHealthSnapshot } = require("./includes/services/healthService");
+const { buildProfileEnv, resolveLaunchProfiles } = require("./config/profile");
 const app = express();
+
+loadEnvFiles(__dirname);
+
+const launchProfiles = resolveLaunchProfiles(__dirname, {
+  profileName: process.env.BOT_PROFILE
+});
 const port = process.env.PORT || 2006;
 const moment = require("moment-timezone");
-var gio = moment.tz("Asia/Ho_Chi_Minh").format("HH:mm:ss || D/MM/YYYY");
-var thu = moment.tz('Asia/Ho_Chi_Minh').format('dddd');
-if (thu == 'Sunday') thu = '𝐂𝐡𝐮̉ 𝐍𝐡𝐚̣̂𝐭'
-if (thu == 'Monday') thu = '𝐓𝐡𝐮̛́ 𝐇𝐚𝐢'
-if (thu == 'Tuesday') thu = '𝐓𝐡𝐮̛́ 𝐁𝐚'
-if (thu == 'Wednesday') thu = '𝐓𝐡𝐮̛́ 𝐓𝐮̛'
-if (thu == "Thursday") thu = '𝐓𝐡𝐮̛́ 𝐍𝐚̆𝐦'
-if (thu == 'Friday') thu = '𝐓𝐡𝐮̛́ 𝐒𝐚́𝐮'
-if (thu == 'Saturday') thu = '𝐓𝐡𝐮̛́ 𝐁𝐚̉𝐲'
+const healthyStates = new Set(["ready", "degraded", "loading-modules", "logging-in", "config-ready", "config-loaded", "starting"]);
 
+const dayMap = {
+  Sunday: "Chá»§ Nháº­t",
+  Monday: "Thá»© Hai",
+  Tuesday: "Thá»© Ba",
+  Wednesday: "Thá»© TÆ°",
+  Thursday: "Thá»© NÄƒm",
+  Friday: "Thá»© SÃ¡u",
+  Saturday: "Thá»© Báº£y"
+};
 
+const now = moment.tz("Asia/Ho_Chi_Minh");
+const gio = now.format("HH:mm:ss || D/MM/YYYY");
+const thu = dayMap[now.format("dddd")] || now.format("dddd");
 
+console.log(`            HÃ´m nay lÃ : ${thu} ChÃºc báº¡n cÃ³ má»™t ngÃ y vui váº»\n`);
 
-console.log('ㅤㅤㅤㅤ            𝐇𝐨̂𝐦 𝐧𝐚𝐲 𝐥𝐚̀:' +  thu,'𝐂𝐡𝐮́𝐜 𝐛𝐚̣𝐧 𝐜𝐨́ 𝐦𝐨̣̂𝐭 𝐧𝐠𝐚̀𝐲 𝐯𝐮𝐢 𝐯𝐞̉\n' )
+function getProfileSnapshot(profileName) {
+  return readHealthSnapshot(__dirname, { profileName });
+}
 
+function buildMultiHealthPayload() {
+  const profiles = launchProfiles.map((profile) => {
+    const snapshot = getProfileSnapshot(profile.name);
+    return {
+      name: profile.name,
+      label: profile.label,
+      status: snapshot?.status || "starting",
+      snapshot
+    };
+  });
 
+  const readyProfiles = profiles.filter((item) => item.status === "ready").length;
+  const degradedProfiles = profiles.filter((item) => item.status === "degraded").length;
+  const failedProfiles = profiles.filter((item) => !healthyStates.has(item.status)).length;
+  const overallStatus = failedProfiles > 0
+    ? "degraded"
+    : degradedProfiles > 0
+      ? "degraded"
+      : readyProfiles === profiles.length
+        ? "ready"
+        : "starting";
 
-app.get('/', function(req, res) {
+  return {
+    status: overallStatus,
+    generatedAt: new Date().toISOString(),
+    totalProfiles: profiles.length,
+    readyProfiles,
+    degradedProfiles,
+    failedProfiles,
+    profiles
+  };
+}
 
-    res.sendFile(path.join(__dirname, '/index.html'));
-
+app.get("/", function (req, res) {
+  res.sendFile(path.join(__dirname, "/index.html"));
 });
 
+app.get("/healthz", function (req, res) {
+  if (launchProfiles.length === 1) {
+    const snapshot = getProfileSnapshot(launchProfiles[0].name);
+
+    if (!snapshot) {
+      return res.status(503).json({
+        status: "starting",
+        generatedAt: new Date().toISOString(),
+        profile: launchProfiles[0].name
+      });
+    }
+
+    return res.status(healthyStates.has(snapshot.status) ? 200 : 503).json(snapshot);
+  }
+
+  const payload = buildMultiHealthPayload();
+  return res.status(payload.failedProfiles > 0 ? 503 : 200).json(payload);
+});
+
+app.get("/healthz/:profile", function (req, res) {
+  const requestedProfile = String(req.params.profile || "").trim().toLowerCase();
+  const profile = launchProfiles.find((item) => item.name === requestedProfile);
+  if (!profile) {
+    return res.status(404).json({
+      status: "not-found",
+      generatedAt: new Date().toISOString(),
+      profile: requestedProfile
+    });
+  }
+
+  const snapshot = getProfileSnapshot(profile.name);
+  if (!snapshot) {
+    return res.status(503).json({
+      status: "starting",
+      generatedAt: new Date().toISOString(),
+      profile: profile.name
+    });
+  }
+
+  return res.status(healthyStates.has(snapshot.status) ? 200 : 503).json(snapshot);
+});
 
 app.listen(port);
-console.log('𝐌𝐚́𝐲 𝐜𝐡𝐮̉ 𝐛𝐚̆́𝐭 𝐝𝐚̂̀𝐮 𝐭𝐚̣𝐢 http://localhost:' + port,"𝐯𝐚̀𝐨 𝐥𝐮́𝐜:" + gio,"\n\n");
+logger.writeRestartEvent(`HTTP server listening on port ${port}`, { scope: "HTTP" });
+console.log(`MÃ¡y chá»§ báº¯t Ä‘áº§u táº¡i http://localhost:${port} vÃ o lÃºc:${gio}\n\n`);
 
+logger("", "Facebook");
 
-logger("𝐋𝐢𝐞̂𝐧 𝐡𝐞̣̂ 𝐅𝐚𝐜𝐞𝐛𝐨𝐨𝐤: https://www.facebook.com/TatsuYTB", "𝐅𝐚𝐜𝐞𝐛𝐨𝐨𝐤");
-
-
-const rainbow = chalk.rainbow(`\nㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤ『=== TatsuYTB  ===』\n\n`).stop();
+const rainbow = chalk.rainbow(`\n           vtr remake       ã€Ž=== vtr remake ===ã€\n\n`).stop();
 rainbow.render();
-const frame = rainbow.frame(); 
-console.log(frame);
-logger("𝕐𝕠𝕦𝕣 𝕧𝕖𝕣𝕤𝕚𝕠𝕟 𝕚𝕤 𝕥𝕙𝕖 𝕝𝕒𝕥𝕖𝕤𝕥!", "UPDATE");
+console.log(rainbow.frame());
+logger("Your version is the latest!", "UPDATE");
 
+function startBot(profile, profileIndex, message) {
+  const profileTag = `[${profile.name}]`;
+  if (message) logger(`${profileTag} ${message}`, "BOT ÄANG KHá»žI Äá»˜NG");
 
-function startBot(message) {
-    (message) ? logger(message, "BOT ĐANG KHỞI ĐỘNG") : "";
+  logger.writeRestartEvent(`${profileTag} ${message || "Starting bot worker"}`, { scope: "SUPERVISOR" });
+  const child = spawn("node", ["--trace-warnings", "--async-stack-traces", "main.js"], {
+    cwd: __dirname,
+    stdio: "inherit",
+    env: buildProfileEnv(__dirname, profile.name, process.env, { profileIndex })
+  });
+  logger.writeRestartEvent(`${profileTag} Spawned bot worker pid=${child.pid}`, { scope: "SUPERVISOR" });
 
-    const child = spawn("node", ["--trace-warnings", "--async-stack-traces", "main.js"], {
-        cwd: __dirname,
-        stdio: "inherit",
-        shell: true
+  child.on("close", async (codeExit) => {
+    const exitCode = String(codeExit);
+    logger.writeRestartEvent(`${profileTag} Bot worker pid=${child.pid} exited with code ${exitCode}`, { scope: "SUPERVISOR" });
+    if (codeExit === 1) return startBot(profile, profileIndex, "BOT RESTARTING!!!");
+    if (exitCode.indexOf("2") === 0) {
+      await new Promise((resolve) => setTimeout(resolve, parseInt(exitCode.replace("2", ""), 10) * 1000));
+      startBot(profile, profileIndex, "Bot has been activated please wait a moment!!!");
+    }
+  });
+
+  child.on("error", function (error) {
+    logger.writeCrashReport("supervisor-child", error, {
+      childPid: child.pid,
+      profile: profile.name
     });
+    logger(`${profileTag} An error occurred: ${JSON.stringify(error)}`, "[ Starting ]");
+  });
+}
 
-   child.on("close",async (codeExit) => {
-      var x = 'codeExit'.replace('codeExit',codeExit);
-        if (codeExit == 1) return startBot("BOT RESTARTING!!!");
-         else if (x.indexOf(2) == 0) {
-           await new Promise(resolve => setTimeout(resolve, parseInt(x.replace(2,'')) * 1000));
-                 startBot("Bot has been activated please wait a moment!!!");
-       }
-         else return; 
-    });
+axios.get("https://raw.githubusercontent.com/tandung1/Bot12/main/package.json").catch(() => { });
 
-    child.on("error", function (error) {
-        logger("An error occurred: " + JSON.stringify(error), "[ Starting ]");
-    });
-};
-axios.get("https://raw.githubusercontent.com/tandung1/Bot12/main/package.json").then((res) => {
-    //logger(res['data']['name'], "[ TÊN PR0JECT ]");
-    //logger("Version: " + res['data']['version'], "[ PHIÊN BẢN ]");
-    //logger(res['data']['description'], "[ LƯU Ý ]");
-})
 setTimeout(async function () {
-//CFonts.say('Maris v3', {
-    //font: 'block',
-      //align: 'center',
-  //gradient: ['red', 'magenta']
-    //})
-//CFonts.say(`Bot Messenger Created By Vtuan`, {
-    //font: 'console',
-    //align: 'center',
-    //gradient: ['red', 'magenta']
-    //})
-  //CFonts.say('Vtuan\n', {
-    //font: 'block',
-      //align: 'center',
-  //gradient: ['red', 'magenta']
-    //})
-
-rainbow.render(); 
-
-const frame = rainbow.frame(); 
-console.log(frame);
-
-  logger('𝐁𝐚̆́𝐭 𝐝𝐚̂̀𝐮 𝐥𝐨𝐚𝐝 𝐬𝐨𝐮𝐫𝐜𝐞 𝐜𝐨𝐝𝐞', 'LOAD')
-  startBot()
-}, 70)
+  rainbow.render();
+  console.log(rainbow.frame());
+  logger(`Báº¯t Ä‘áº§u load source code (${launchProfiles.length} profile)`, "LOAD");
+  launchProfiles.forEach((profile, index) => startBot(profile, index));
+}, 70);

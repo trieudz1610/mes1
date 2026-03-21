@@ -2,14 +2,83 @@
 //========= Require all variable need use =========//
 /////////////////////////////////////////////////////
 const moment = require("moment-timezone");
-const { readdirSync, readFileSync, writeFileSync, existsSync, unlinkSync, rm } = require("fs-extra");
+const { mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync, unlinkSync, rm } = require("fs-extra");
 const { join, resolve } = require("path");
 const { execSync } = require('child_process');
 const logger = require("./utils/log.js");
-const login = require("./lib/Fca-Horizon-Remastered"); 
+const login = require("./lib/fca-auto"); 
 const axios = require("axios");
-const listPackage = JSON.parse(readFileSync('./package.json')).dependencies;
+const { loadRuntimeConfig, writeJsonFile } = require("./config/runtime");
+const {
+    getProfileRoot,
+    getRuntimeRoot,
+    normalizeProfileName,
+    resolveProfilePath
+} = require("./config/profile");
+const healthService = require("./includes/services/healthService");
+const listPackage = JSON.parse(readFileSync(join(__dirname, "package.json"), "utf8")).dependencies || {};
 const listbuiltinModules = require("module").builtinModules;
+const bootProfileName = normalizeProfileName(process.env.BOT_PROFILE);
+const bootProfileRoot = process.env.BOT_PROFILE_ROOT || getProfileRoot(process.cwd(), bootProfileName);
+const bootRuntimeRoot = process.env.BOT_RUNTIME_ROOT || getRuntimeRoot(process.cwd(), bootProfileName);
+
+function getLoadErrorMessage(error) {
+    if (!error) return "Unknown error";
+    if (typeof error === "string") return error;
+    return error.message || error.stack || JSON.stringify(error);
+}
+
+function isMissingDependencyError(error) {
+    const message = getLoadErrorMessage(error);
+    return error?.code === "MODULE_NOT_FOUND"
+        || message.includes("Cannot find module")
+        || message.includes("Khong tim thay package")
+        || (message.includes("spawnSync") && message.includes("ENOENT"))
+        || message.includes("Không thể cài đặt package")
+        || message.includes("Can't install package");
+}
+
+function buildDependencyInstallHint(dependency, requestedVersion) {
+    const versionSuffix = requestedVersion && requestedVersion !== "*" ? `@${requestedVersion}` : "";
+    return `npm install ${dependency}${versionSuffix}`;
+}
+
+function loadSharedDependency(dependency) {
+    const reqDependenciesPath = join(__dirname, "nodemodules", "node_modules", dependency);
+
+    if (global.nodemodule.hasOwnProperty(dependency)) {
+        return global.nodemodule[dependency];
+    }
+
+    if (listPackage.hasOwnProperty(dependency) || listbuiltinModules.includes(dependency)) {
+        global.nodemodule[dependency] = require(dependency);
+    } else {
+        global.nodemodule[dependency] = require(reqDependenciesPath);
+    }
+
+    return global.nodemodule[dependency];
+}
+
+function ensureModuleDependencies(dependencies, ownerName) {
+    if (!dependencies || typeof dependencies !== "object") return;
+
+    for (const dependency of Object.keys(dependencies)) {
+        try {
+            loadSharedDependency(dependency);
+        } catch (error) {
+            throw new Error(
+                `Khong tim thay package "${dependency}" cho ${ownerName}. Chay "${buildDependencyInstallHint(dependency, dependencies[dependency])}" roi khoi dong lai bot. Loi goc: ${getLoadErrorMessage(error)}`
+            );
+        }
+    }
+}
+
+function autoDisableModule(configKey, fileName, label) {
+    if (!Array.isArray(global.config[configKey])) global.config[configKey] = [];
+    if (global.config[configKey].includes(fileName)) return;
+    global.config[configKey].push(fileName);
+    logger.loader(`${label} ${fileName} đã được tự động disable. Gỡ nó khỏi ${configKey} sau khi cài đủ package.`, "warn");
+}
 
 
 
@@ -22,6 +91,9 @@ global.client = new Object({
     handleReaction: new Array(),
     handleReply: new Array(),
     mainPath: process.cwd(),
+    profileName: bootProfileName,
+    profileRoot: bootProfileRoot,
+    runtimeRoot: bootRuntimeRoot,
     configPath: new String(),
   getTime: function (option) {
         switch (option) {
@@ -71,6 +143,14 @@ global.configModule = new Object();
 global.moduleData = new Array();
 
 global.language = new Object();
+healthService.ensureHealthState();
+healthService.setBootStatus("starting");
+global.client.healthTicker = setInterval(() => {
+    try {
+        healthService.persistSnapshot();
+    } catch {}
+}, 30000);
+if (typeof global.client.healthTicker.unref === "function") global.client.healthTicker.unref();
 
 //////////////////////////////////////////////////////////
 //========= Find and get variable from Config =========//
@@ -78,26 +158,43 @@ global.language = new Object();
 
 var configValue;
 try {
-    global.client.configPath = join(global.client.mainPath, "config.json");
-    configValue = require(global.client.configPath);
+    const runtimeConfig = loadRuntimeConfig(global.client.mainPath, {
+        profileName: global.client.profileName
+    });
+    global.client.profileName = runtimeConfig.profileName;
+    global.client.profileRoot = runtimeConfig.profileRoot;
+    global.client.runtimeRoot = runtimeConfig.runtimeRoot;
+    global.client.configPath = runtimeConfig.configPath;
+    global.client.configSourcePath = runtimeConfig.sourcePath;
+    global.client.configTempPath = runtimeConfig.tempPath;
+    configValue = runtimeConfig.config;
+    healthService.setBootStatus("config-loaded", {
+        configSourcePath: runtimeConfig.sourcePath
+    });
 }
-catch {
-    if (existsSync(global.client.configPath.replace(/\.json/g,"") + ".temp")) {
-        configValue = readFileSync(global.client.configPath.replace(/\.json/g,"") + ".temp");
-        configValue = JSON.parse(configValue);
-        logger.loader(`Found: ${global.client.configPath.replace(/\.json/g,"") + ".temp"}`);
-    }
-
+catch (error) {
+    logger.writeCrashReport("config-load", error);
+    healthService.setBootStatus("config-error", {
+        error: logger.serializeError(error)
+    });
+    return logger.loader(`Can't load runtime config: ${getLoadErrorMessage(error)}`, "error");
 }
 
 try {
     for (const key in configValue) global.config[key] = configValue[key];
 }
-catch { return logger.loader("Can't load file config!", "error") }
+catch (error) {
+    logger.writeCrashReport("config-assign", error);
+    healthService.setBootStatus("config-error", {
+        error: logger.serializeError(error)
+    });
+    return logger.loader("Can't load file config!", "error");
+}
 
 const { Sequelize, sequelize } = require("./includes/database");
 
-writeFileSync(global.client.configPath + ".temp", JSON.stringify(global.config, null, 4), 'utf8');
+writeJsonFile(global.client.configTempPath, global.config);
+healthService.setBootStatus("config-ready");
 
 /////////////////////////////////////////
 //========= Load language use =========//
@@ -128,10 +225,16 @@ global.getText = function (...args) {
 }
 
 try {
-    var appStateFile = resolve(join(global.client.mainPath, global.config.APPSTATEPATH || "appstate.json"));
+    var appStateFile = resolveProfilePath(global.client.mainPath, global.client.profileName, global.config.APPSTATEPATH || "appstate.json");
     var appState = require(appStateFile);
 }
-catch { return logger.loader(global.getText("mirai", "notFoundPathAppstate"), "error") }
+catch (error) {
+    logger.writeCrashReport("appstate-load", error);
+    healthService.setBootStatus("appstate-missing", {
+        error: logger.serializeError(error)
+    });
+    return logger.loader(global.getText("mirai", "notFoundPathAppstate"), "error");
+}
 
 ////////////////////////////////////////////////////////////
 //========= Login account and start Listen Event =========//
@@ -180,8 +283,7 @@ function checkBan(checkban) {
                 'reason': dataGban.data[thread]['reason'],
                 'dateAdded': dataGban.data[thread]['dateAdded']
             });
-        delete require.cache[require.resolve(global.client.configPath)];
-        const admin = require(global.client.configPath).ADMINBOT || [];
+        const admin = Array.isArray(global.config.ADMINBOT) ? global.config.ADMINBOT : [];
         for (const adminID of admin) {
             if (!isNaN(adminID) && dataGban.data.hasOwnProperty(adminID)) {
                 logger(global.getText('mirai','userBanned', dataGban.data[adminID]['dateAdded'], dataGban.data[adminID]['reason']), '[ GLOBAL BAN ]'), 
@@ -209,12 +311,22 @@ function checkBan(checkban) {
 function onBot({ models: botModel }) {
     const loginData = {};
     loginData['appState'] = appState;
+    healthService.setBootStatus("logging-in");
     login(loginData, async(loginError, loginApiData) => {
-        if (loginError) return logger(JSON.stringify(loginError), `ERROR`);
+        if (loginError) {
+            logger.writeCrashReport("login", loginError);
+            healthService.setBootStatus("login-error", {
+                error: logger.serializeError(loginError)
+            });
+            return logger(JSON.stringify(loginError), `ERROR`);
+        }
         loginApiData.setOptions(global.config.FCAOption)
-        writeFileSync(appStateFile, JSON.stringify(loginApiData.getAppState(), null, '\x09'))
+        if (global.config.saveAppStateOnStart === true) {
+            writeFileSync(appStateFile, JSON.stringify(loginApiData.getAppState(), null, '\x09'))
+        }
         global.client.api = loginApiData
         global.config.version = '1.2.14'
+        healthService.setBootStatus("loading-modules");
         global.client.timeStart = new Date().getTime(),
             function () {
                 const listCommand = readdirSync(global.client.mainPath + '/modules/commands').filter(command => command.endsWith('.js') && !command.includes('example') && !global.config.commandDisabled.includes(command));
@@ -224,34 +336,7 @@ function onBot({ models: botModel }) {
                         if (!module.config || !module.run || !module.config.commandCategory) throw new Error(global.getText('mirai', 'errorFormat'));
                         if (global.client.commands.has(module.config.name || '')) throw new Error(global.getText('mirai', 'nameExist'));
 
-                        if (module.config.dependencies && typeof module.config.dependencies == 'object') {
-                            for (const reqDependencies in module.config.dependencies) {
-                                const reqDependenciesPath = join(__dirname, 'nodemodules', 'node_modules', reqDependencies);
-                                try {
-                                    if (!global.nodemodule.hasOwnProperty(reqDependencies)) {
-                                        if (listPackage.hasOwnProperty(reqDependencies) || listbuiltinModules.includes(reqDependencies)) global.nodemodule[reqDependencies] = require(reqDependencies);
-                                        else global.nodemodule[reqDependencies] = require(reqDependenciesPath);
-                                    } else '';
-                                } catch {
-                                    var check = false;
-                                    var isError;
-                                    logger.loader(global.getText('mirai', 'notFoundPackage', reqDependencies, module.config.name), 'warn');
-                                    execSync('npm ---package-lock false --save install' + ' ' + reqDependencies + (module.config.dependencies[reqDependencies] == '*' || module.config.dependencies[reqDependencies] == '' ? '' : '@' + module.config.dependencies[reqDependencies]), { 'stdio': 'inherit', 'env': process['env'], 'shell': true, 'cwd': join(__dirname, 'nodemodules') });
-                                    for (let i = 1; i <= 3; i++) {
-                                        try {
-                                            require['cache'] = {};
-                                            if (listPackage.hasOwnProperty(reqDependencies) || listbuiltinModules.includes(reqDependencies)) global['nodemodule'][reqDependencies] = require(reqDependencies);
-                                            else global['nodemodule'][reqDependencies] = require(reqDependenciesPath);
-                                            check = true;
-                                            break;
-                                        } catch (error) { isError = error; }
-                                        if (check || !isError) break;
-                                    }
-                                    if (!check || isError) throw global.getText('mirai', 'cantInstallPackage', reqDependencies, module.config.name, isError);
-                                }
-                            }
-
-                        }
+                        ensureModuleDependencies(module.config.dependencies, `command ${module.config.name}`);
                         if (module.config.envConfig) try {
                             for (const envConfig in module.config.envConfig) {
                                 if (typeof global.configModule[module.config.name] == 'undefined') global.configModule[module.config.name] = {};
@@ -277,7 +362,8 @@ function onBot({ models: botModel }) {
                         global.client.commands.set(module.config.name, module);
 
                     } catch (error) {
-
+                        logger.loader(`Không thể tải command ${command}: ${getLoadErrorMessage(error)}`, 'error');
+                        if (isMissingDependencyError(error)) autoDisableModule('commandDisabled', command, 'Command');
                     };
                 }
             }(),
@@ -288,35 +374,7 @@ function onBot({ models: botModel }) {
                         var event = require(global.client.mainPath + '/modules/events/' + ev);
                         if (!event.config || !event.run) throw new Error(global.getText('mirai', 'errorFormat'));
                         if (global.client.events.has(event.config.name) || '') throw new Error(global.getText('mirai', 'nameExist'));
-                        if (event.config.dependencies && typeof event.config.dependencies == 'object') {
-                            for (const dependency in event.config.dependencies) {
-                                const _0x21abed = join(__dirname, 'nodemodules', 'node_modules', dependency);
-                                try {
-                                    if (!global.nodemodule.hasOwnProperty(dependency)) {
-                                        if (listPackage.hasOwnProperty(dependency) || listbuiltinModules.includes(dependency)) global.nodemodule[dependency] = require(dependency);
-                                        else global.nodemodule[dependency] = require(_0x21abed);
-                                    } else '';
-                                } catch {
-                                    let check = false;
-                                    let isError;
-                                    logger.loader(global.getText('mirai', 'notFoundPackage', dependency, event.config.name), 'warn');
-                                    execSync('npm --package-lock false --save install' + dependency + (event.config.dependencies[dependency] == '*' || event.config.dependencies[dependency] == '' ? '' : '@' + event.config.dependencies[dependency]), { 'stdio': 'inherit', 'env': process['env'], 'shell': true, 'cwd': join(__dirname, 'nodemodules') });
-                                    for (let i = 1; i <= 3; i++) {
-                                        try {
-                                            require['cache'] = {};
-                                            if (global.nodemodule.includes(dependency)) break;
-                                            if (listPackage.hasOwnProperty(dependency) || listbuiltinModules.includes(dependency)) global.nodemodule[dependency] = require(dependency);
-                                            else global.nodemodule[dependency] = require(_0x21abed);
-                                            check = true;
-                                            break;
-                                        } catch (error) { isError = error; }
-                                        if (check || !isError) break;
-                                    }
-                                    if (!check || isError) throw global.getText('mirai', 'cantInstallPackage', dependency, event.config.name);
-                                }
-                            }
-
-                        }
+                        ensureModuleDependencies(event.config.dependencies, `event ${event.config.name}`);
                         if (event.config.envConfig) try {
                             for (const _0x5beea0 in event.config.envConfig) {
                                 if (typeof global.configModule[event.config.name] == 'undefined') global.configModule[event.config.name] = {};
@@ -339,6 +397,8 @@ function onBot({ models: botModel }) {
                         global.client.events.set(event.config.name, event);
 
                     } catch (error) {
+                        logger.loader(`Không thể tải event ${ev}: ${getLoadErrorMessage(error)}`, 'error');
+                        if (isMissingDependencyError(error)) autoDisableModule('eventDisabled', ev, 'Event');
                     }
                 }
             }()
@@ -346,23 +406,46 @@ function onBot({ models: botModel }) {
         logger.loader(global.getText('mirai', 'finishLoadModule', global.client.commands.size, global.client.events.size)) 
         logger.loader(`Thời gian khởi động: ${((Date.now() - global.client.timeStart) / 1000).toFixed()}s`)   
         logger.loader('===== [ ' + (Date.now() - global.client.timeStart) + 'ms ] =====')
-        writeFileSync(global.client['configPath'], JSON['stringify'](global.config, null, 4), 'utf8') 
-        unlinkSync(global['client']['configPath'] + '.temp');        
+        writeJsonFile(global.client.configPath, global.config);
+        if (existsSync(global.client.configTempPath)) unlinkSync(global.client.configTempPath);
+        healthService.setBootStatus("ready", {
+            commandsLoaded: global.client.commands.size,
+            eventsLoaded: global.client.events.size
+        });
         const listenerData = {};
         listenerData.api = loginApiData; 
         listenerData.models = botModel;
         const listener = require('./includes/listen')(listenerData);
 
         function listenerCallback(error, message) {
-            if (error) return logger(global.getText('mirai', 'handleListenError', JSON.stringify(error)), 'error');
+            if (error) {
+                logger.writeCrashReport("listener-callback", error);
+                healthService.setListenerStatus("error", {
+                    error: logger.serializeError(error)
+                });
+                return logger(global.getText('mirai', 'handleListenError', JSON.stringify(error)), 'error');
+            }
             if (['presence', 'typ', 'read_receipt'].some(data => data == message.type)) return;
             if (global.config.DeveloperMode == !![]) console.log(message);
             return listener(message);
         };
         global.handleListen = loginApiData.listenMqtt(listenerCallback);
+        healthService.setListenerStatus("active", {
+            transport: "mqtt"
+        });
+        if (global.handleListen && typeof global.handleListen.on === "function") {
+            global.handleListen.on("error", (error) => {
+                logger.writeCrashReport("listener-emitter", error);
+                healthService.setListenerStatus("error", {
+                    error: logger.serializeError(error)
+                });
+                console.error("[DEBUG] listener emitter error", error);
+            });
+        }
         try {
             await checkBan(loginApiData);
         } catch (error) {
+            logger.writeCrashReport("ban-check", error);
             return //process.exit(0);
         };
 
@@ -378,9 +461,10 @@ function onBot({ models: botModel }) {
         try {
             global.client.loggedMongoose = true;
             const { Model, DataTypes, Sequelize } = require("sequelize");
+            const antiSettingStorage = resolve(global.client.runtimeRoot, "anti-settings.sqlite");
             const sequelize2 = new Sequelize({
                 dialect: "sqlite",
-                host: __dirname + '/includes/data.sqlite',
+                storage: antiSettingStorage,
                 logging: false
             });
             class dataModel extends Model { }
@@ -414,11 +498,15 @@ function onBot({ models: botModel }) {
         }
         catch (error) {
             global.client.loggedMongoose = false;
+            logger.writeCrashReport("anti-setting-db", error);
             logger.loader('Không thể kết nối dữ liệu ANTI SETTING', '[ CONNECT ]');
             console.log(error);
         }
 
         await sequelize.authenticate();
+        healthService.setDatabaseStatus("ok", {
+            dialect: typeof sequelize.getDialect === "function" ? sequelize.getDialect() : "unknown"
+        });
         const authentication = {};
         authentication.Sequelize = Sequelize;
         authentication.sequelize = sequelize;
@@ -426,6 +514,25 @@ function onBot({ models: botModel }) {
         const botData = {};
         botData.models = models
         onBot(botData);
-    } catch (error) { logger(global.getText('mirai', 'successConnectDatabase', JSON.stringify(error)), '[ DATABASE ]'); }
+    } catch (error) {
+        healthService.setDatabaseStatus("error", {
+            error: logger.serializeError(error)
+        });
+        logger.writeCrashReport("database", error);
+        logger(global.getText('mirai', 'successConnectDatabase', JSON.stringify(error)), '[ DATABASE ]');
+    }
 })();
-process.on('unhandledRejection', (err, p) => {});
+process.on('unhandledRejection', (error) => {
+    logger.writeCrashReport("unhandledRejection", error);
+    healthService.setBootStatus("degraded", {
+        error: logger.serializeError(error)
+    });
+});
+
+process.on('uncaughtException', (error) => {
+    logger.writeCrashReport("uncaughtException", error);
+    healthService.setBootStatus("crashed", {
+        error: logger.serializeError(error)
+    });
+    process.exit(1);
+});

@@ -2,7 +2,7 @@ module.exports.config = {
   name: "acp",
   version: "1.0.0",
   hasPermssion: 2,
-  credits: "NTKhang",
+  credits: "vtr remake",
   description: "Kết bạn qua id Facebook",
   commandCategory: "Hệ Thống",
   usages: "accept",

@@ -2,12 +2,12 @@ module.exports.config = {
   name: "vdgai",
   version: "2.0.0",
   hasPermssion: 0,
-  credits: "Vtuan",
+  credits: "vtr remake",
   Rent: 2,
   description: "Xem video về anime chill",
   commandCategory: "Random-img",
   usages: "",
-  cooldowns: 2
+  cooldowns: 30
 };
 
 module.exports.run = async ({ api, event ,Users}) => {

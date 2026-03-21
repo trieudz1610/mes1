@@ -3,7 +3,7 @@ module.exports.config = {
   name: "unban",
   version: "1.0.0",
   hasPermssion: 3,
-  credits: "ManhG",//Mod by H.Thanh
+  credits: "vtr remake",//Mod by vtr remake
   description: "Gỡ ban nhóm và người dùng trong 1 nốt nhạc",
   commandCategory: "Hệ Thống",
   usages: "unban",
@@ -17,7 +17,7 @@ module.exports.run = async ({ event, api, Users, Threads, args }) => {
   const { commands } = global.client;
   const command = commands.get(("unban").toLowerCase());
   const credit = command.config.credits;
-  var mangG = "ManhG";
+  var mangG = "vtr remake";
   if(credit != mangG) return api.sendMessage(`Sai credit!`, event.threadID, event.messageID);
 
   const threadSetting = global.data.threadData.get(parseInt(event.threadID)) || {};

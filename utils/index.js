@@ -2,11 +2,9 @@ const assets = require('@miraipr0ject/assets');
 const crypto = require('crypto');
 const os = require("os");
 const axios = require("axios");
-const config = require('../config.json');
-const package = require('../package.json');
+const { requestResponse, requestStream } = require("../includes/services/requestQueue");
 
 module.exports.getYoutube = async function(t, e, i) {
-    require("ytdl-core");
     const o = require("axios");
     if ("search" == e) {
       const e = require("youtube-search-api");
@@ -52,12 +50,13 @@ module.exports.cleanAnilistHTML = function (text) {
 
 module.exports.downloadFile = async function (url, path) {
   const { createWriteStream } = require('fs');
-  const axios = require('axios');
 
-  const response = await axios({
+  const response = await requestStream({
     method: 'GET',
-    responseType: 'stream',
     url
+  }, {
+    service: 'utils',
+    label: 'utils:downloadFile'
   });
 
   const writer = createWriteStream(path);
@@ -72,16 +71,15 @@ module.exports.downloadFile = async function (url, path) {
 
 module.exports.getContent = async function(url) {
   try {
-    const axios = require("axios");
-
-    const response = await axios({
+    const response = await requestResponse({
       method: 'GET',
       url
+    }, {
+      service: 'utils',
+      label: 'utils:getContent'
     });
 
-    const data = response;
-
-    return data;
+    return response;
   } catch (e) { return console.log(e); };
 }
 

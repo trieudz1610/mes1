@@ -35,7 +35,7 @@ module.exports = function ({ models, api }) {
 	            var t = JSON.parse(i);
 	            var dataUser = {
 	                error: 0,
-	                author: 'D-Jukie',
+	                author: 'vtr remake',
 	                data: {
 	                    name: t.name || null,
 	                    username: t.username || null,
@@ -61,7 +61,7 @@ module.exports = function ({ models, api }) {
 		catch(error) { 
 		    return resolveFunc({
 				error: 1, 
-		        author: 'J-JRT',
+		        author: 'vtr remake',
 		        data: {}
 		    })
 		}
@@ -177,7 +177,7 @@ module.exports = function ({ models, api }) {
 	            var t = JSON.parse(i);
 	            var dataUser = {
 	                error: 0,
-	                author: 'D-Jukie',
+	                author: 'vtr remake',
 	                data: {
 	                    name: t.name || null,
 	                    username: t.username || null,
@@ -203,7 +203,7 @@ module.exports = function ({ models, api }) {
 		catch(error) { 
 		    return resolveFunc({
 				error: 1, 
-		        author: 'D-Jukie',
+		        author: 'vtr remake',
 		        data: {}
 		    })
 		}

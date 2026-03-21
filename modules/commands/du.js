@@ -1,47 +1,29 @@
+const { sendRandomMediaFromJson } = require("../../includes/services/mediaService");
+
 module.exports.config = {
-  name: "dú",
-  version: "2.0.0",
+  name: "du",
+  version: "2.1.0",
   hasPermssion: 0,
-  credits: "Vtuan",
-  description: "Xem ảnh",
+  credits: "vtr remake",
+  description: "Gui anh random tu du.json",
   commandCategory: "Random-img",
   usages: "",
-  cooldowns: 2
+  cooldowns: 30
 };
 
-module.exports.run = async ({ api, event ,Users}) => {
-  const axios = require('axios');
-  const request = require('request');
-  const fs = require("fs");
-  const girl = require('./../../img/du.json');
-  var image1 = girl[Math.floor(Math.random() * girl.length)].trim();
-  var image2 = girl[Math.floor(Math.random() * girl.length)].trim();
-  var image3 = girl[Math.floor(Math.random() * girl.length)].trim();
-  var image4 = girl[Math.floor(Math.random() * girl.length)].trim();
-  function downloadAndSendImage(image,fileName,callback){
-    request(image).pipe(fs.createWriteStream(__dirname + `/`+fileName)).on("close", callback);
+module.exports.run = async function ({ api, event }) {
+  try {
+    const handled = await sendRandomMediaFromJson({
+      api,
+      event,
+      commandName: module.exports.config.name,
+      body: "Anh random tu du.json"
+    });
+
+    if (!handled) {
+      return api.sendMessage("Khong tim thay du.json", event.threadID, event.messageID);
+    }
+  } catch (error) {
+    return api.sendMessage(`Khong the gui media: ${error.message}`, event.threadID, event.messageID);
   }
-  let callback = function () {
-    return api.sendMessage({
-      body: 'Xem xong thả "😾" vào tin nhắn bot để gỡ dùm admin!',
-      attachment: [
-       fs.createReadStream(__dirname + `/1.png`), 
-       fs.createReadStream(__dirname + `/2.png`), 
-       fs.createReadStream(__dirname + `/3.png`), 
-       fs.createReadStream(__dirname + `/4.png`)
-      ]
-    }, event.threadID, () => {
-      fs.unlinkSync(__dirname + `/1.png`);
-      fs.unlinkSync(__dirname + `/2.png`);
-      fs.unlinkSync(__dirname + `/3.png`);
-      fs.unlinkSync(__dirname + `/4.png`);
-    }, event.messageID);
-  };
-  downloadAndSendImage(image1,'1.png',()=>{
-    downloadAndSendImage(image2,'2.png',()=>{
-      downloadAndSendImage(image3,'3.png',()=>{
-        downloadAndSendImage(image4,'4.png',callback)
-      })
-    })
-  }) 
-}
+};

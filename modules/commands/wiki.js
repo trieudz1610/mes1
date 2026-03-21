@@ -2,11 +2,11 @@ module.exports.config = {
   name: "wiki",
   version: "1.0.1",
   hasPermssion: 0,
-  credits: "Mirai Team",
+  credits: "vtr remake",
   description: "Tìm mọi thông tin cần biêt thông qua Wikipedia",
   commandCategory: "Tiện ích",
   usages: "[en] [thông tin cần tìm kiếm]",
-  cooldowns: 1,
+  cooldowns: 5,
   dependencies: {
         "wikijs": ""
     }

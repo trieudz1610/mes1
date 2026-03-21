@@ -4,19 +4,30 @@
     "autoCreateDB": true,
     "iconUnsend": {
         "status": true,
-        "icon": ""
+        "icon": "👍"
     },
     "notiGroup": false,
     "NOTIFICATION": true,
     "allowInbox": true,
-    "commandDisabled": [],
+    "commandDisabled": [
+        "2048.js",
+        "cotuong.js",
+        "covay.js",
+        "domin.js",
+        "jokencc.js",
+        "sc.js",
+        "ttt.js",
+        "upt1.js",
+        "caro.js",
+        "loikhuyen.js"
+    ],
     "eventDisabled": [],
-    "BOTNAME": "",
-    "AMDIN_NAME": "",
+    "BOTNAME": "trieu",
+    "AMDIN_NAME": "trieu",
     "FACEBOOK_ADMIN": "",
-    "PREFIX": "",
+    "PREFIX": "/",
     "ADMINBOT": [
-        ""
+        "100065441245120"
     ],
     "NDH": [
         ""
@@ -32,7 +43,7 @@
         "listenEvents": true,
         "pauseLog": true,
         "logLevel": "error",
-        "selfListen": false,
+        "selfListen": true,
         "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 15_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.1 Mobile/15E148 Safari/604.1"
     },
     "version": "1.2.14",

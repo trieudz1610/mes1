@@ -1,10 +1,12 @@
 const Sequelize = require("sequelize");
-const { resolve } = require("path");
+const path = require("path");
 const { DATABASE } = global.config;
 
 var dialect = Object.keys(DATABASE), storage;
 dialect = dialect[0]; 
-storage = resolve(__dirname, `../${DATABASE[dialect].storage}`);
+const storagePath = DATABASE[dialect].storage;
+const profileRoot = global.client?.profileRoot || global.client?.mainPath || process.cwd();
+storage = path.isAbsolute(storagePath) ? storagePath : path.resolve(profileRoot, storagePath);
 
 module.exports.sequelize = new Sequelize({
 	dialect,

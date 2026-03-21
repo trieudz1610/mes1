@@ -2,11 +2,11 @@ module.exports.config = {
   name: "chitanda",
   version: "2.0.0",
   hasPermssion: 0,
-  credits: "Vtuan",
+  credits: "vtr remake",
   description: "Xem ảnh",
   commandCategory: "Random-img",
   usages: "",
-  cooldowns: 2
+  cooldowns: 20
 };
 
 module.exports.run = async ({ api, event ,Users}) => {
